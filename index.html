@@ -1,327 +1,182 @@
 <!doctype html>
-<!--
-  Seentrx invoice.
-  Adapted from the Screenery "Tally" template (MIT, Copyright (c) 2026 Screenery);
-  its layout, receipt-paper material language, typographic scale and motion are kept.
-  Content, brand and behaviour are Seentrx's: an invoice you fill in on the page and print.
--->
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>فاتورة سينتريكس</title>
-  <meta name="description" content="فاتورة سينتريكس: اكتب اسم العميل والدومين والمبلغ، واطبعها PDF من المتصفح.">
-  <meta name="theme-color" content="#101010">
+  <meta name="description" content="فاتورة سينتريكس: اكتب اسم العميل والخدمة والمبلغ في الخانة الجانبية، واطبعها PDF.">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;700&family=Cairo:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Azeret+Mono:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#scope" data-i18n="skip">تخطَّ إلى نطاق العمل</a>
 
-  <!-- Icon sprite (one 1.5px stroke weight) and the rough ink filter used by every stamp -->
-  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <defs>
-      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></symbol>
-      <symbol id="i-minus" viewBox="0 0 16 16"><path d="M3.5 8h9"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 16 16"><path d="M3.5 8h9M8 3.5v9"/></symbol>
-      <symbol id="i-chevron" viewBox="0 0 16 16"><path d="M3.5 6l4.5 4.5L12.5 6"/></symbol>
-      <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></symbol>
-      <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 3v6.5M8 12.2v.6"/></symbol>
-      <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
-      <symbol id="i-scissors" viewBox="0 0 16 16"><circle cx="4" cy="4.5" r="1.8"/><circle cx="4" cy="11.5" r="1.8"/><path d="M5.6 5.5L14 11M5.6 10.5L14 5"/></symbol>
-      <symbol id="i-print" viewBox="0 0 16 16"><path d="M4.5 6V2.5h7V6M4.5 12H3V6h10v6h-1.5M4.5 9.5h7v4h-7z"/></symbol>
-      <filter id="ink" x="-10%" y="-20%" width="120%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="grain"/>
-        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.4 2.5" result="mask"/>
-        <feComposite in="SourceGraphic" in2="mask" operator="in"/>
-      </filter>
-    </defs>
-  </svg>
+  <div class="app">
 
-  <!-- The printer: brand, section links, the live total display, the print key -->
-  <header class="printer">
-    <div class="printer__body">
-      <a class="logo" href="#top" aria-label="Seentrx">
-        <img class="logo__word" src="wm-w.png" alt="Seentrx" width="158" height="34">
-      </a>
-      <nav class="printer__nav" aria-label="Sections">
-        <a href="#scope" data-i18n="nav.scope">نطاق العمل</a>
-        <a href="#features" data-i18n="nav.features">المميزات</a>
-        <a href="#terms" data-i18n="nav.terms">الشروط</a>
-      </nav>
-      <button type="button" class="lang" data-lang-toggle aria-label="Switch to English" data-aria-en="Switch to Arabic" data-aria-ar="التبديل إلى الإنجليزية"><span data-lang-label>EN</span></button>
-      <div class="lcd" aria-hidden="true">
-        <span class="lcd__label" data-i18n="lcd.label">الإجمالي</span>
-        <span class="lcd__value" data-amt="lcd">—</span>
+    <!-- الخانة اللي على الجنب: كل اللي بيكتبه هنا، والفاتورة بتتطبع من هنا -->
+    <aside class="panel" id="panel" aria-label="بيانات الفاتورة">
+      <div class="panel__top">
+        <h1 class="panel__title">بيانات الفاتورة</h1>
+        <button type="button" class="panel__close" data-close aria-label="اقفل الخانة">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
       </div>
-      <button type="button" class="key" data-print>
-        <svg class="ic" aria-hidden="true"><use href="#i-print"/></svg>
-        <span data-i18n="key.print">طباعة PDF</span>
-      </button>
-    </div>
-    <div class="printer__lip" aria-hidden="true"></div>
-  </header>
 
-  <main class="desk" id="top">
-    <div class="receipt">
-      <div class="roll">
+      <label class="field">
+        <span>اسم العميل</span>
+        <input data-field="client" type="text" autocomplete="off" spellcheck="false" placeholder="مثال: مخبز النخيل">
+      </label>
 
-        <div class="paper paper--main">
+      <label class="field">
+        <span>موقع العميل</span>
+        <input data-field="domain" type="text" autocomplete="off" spellcheck="false" placeholder="example.com">
+      </label>
 
-          <section class="intro">
-            <div class="test-strip" aria-hidden="true"></div>
+      <label class="field">
+        <span>المبلغ</span>
+        <input data-field="price" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+      </label>
 
-            <div class="brandrow">
-              <div class="brandmark">
-                <img class="brandmark__mark" src="mark-b.png" alt="" width="26" height="29">
-                <img class="brandmark__word" src="wm-b.png" alt="Seentrx" width="128" height="36">
-              </div>
-              <p class="brandrow__doc">
-                <span class="brandrow__kind" data-i18n="intro.kind">فاتورة</span>
-                <span class="brandrow__no" data-invoice-no>SNX-2026-0001</span>
-              </p>
-            </div>
-
-            <div class="intro__head">
-              <h1 data-i18n="intro.h1">فاتورة</h1>
-              <span class="stamp intro__stamp" aria-hidden="true" data-i18n="intro.stamp">سينتريكس</span>
-            </div>
-
-            <p class="lede" data-i18n="intro.lede">بيان بالمبلغ المدفوع مقابل تصميم وتطوير الموقع، مع مدة التنفيذ بالساعات، ونطاق العمل، والضمان.</p>
-
-            <!-- The three things he types. Everything else on the sheet is fixed. -->
-            <div class="billto">
-              <p class="billto__row">
-                <label class="billto__label" for="f-client" data-i18n="billto.client">إلى</label>
-                <input class="fill fill--client" id="f-client" data-field="client" type="text" autocomplete="off" spellcheck="false" placeholder="اسم العميل" data-ph-ar="اسم العميل" data-ph-en="Client name">
-              </p>
-              <p class="billto__row">
-                <label class="billto__label" for="f-domain" data-i18n="billto.domain">الموقع</label>
-                <input class="fill fill--domain" id="f-domain" data-field="domain" type="text" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.com" data-ph-ar="example.com" data-ph-en="example.com">
-              </p>
-            </div>
-
-            <div class="due">
-              <p class="due__label" data-i18n="due.label">المبلغ المدفوع</p>
-              <p class="due__amt">
-                <input class="fill fill--price" id="f-price" data-field="price" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="المبلغ المدفوع" data-aria-ar="المبلغ المدفوع" data-aria-en="Amount paid">
-                <button type="button" class="cur" data-currency aria-label="تغيير العملة" data-aria-ar="تغيير العملة" data-aria-en="Change currency" title="تغيير العملة"><span data-currency-label>ج.م</span></button>
-              </p>
-              <p class="due__for" data-due-for data-i18n="due.for">عن تصميم وتطوير الموقع</p>
-            </div>
-
-            <p class="hint" data-i18n="hint">دوس على اسم العميل أو الدومين أو المبلغ وغيّره. بيتحفظ لوحده على الجهاز.</p>
-
-            <dl class="meta">
-              <div><dt data-i18n="meta.no">رقم الفاتورة</dt><dd data-invoice-no>SNX-2026-0001</dd></div>
-              <div><dt data-i18n="meta.date">التاريخ</dt><dd><time data-today datetime=""></time></dd></div>
-              <div><dt data-i18n="meta.days">مدة التنفيذ</dt><dd data-i18n="meta.days.v">14 يوم عمل</dd></div>
-              <div><dt data-i18n="meta.hours">الساعات</dt><dd data-i18n="meta.hours.v">42 ساعة تنفيذ</dd></div>
-            </dl>
-          </section>
-
-          <!-- Scope: duration, what was built, the features on tags -->
-          <section class="scope" id="scope" aria-labelledby="scope-title">
-            <h2 id="scope-title" data-i18n="scope.title">نطاق العمل</h2>
-            <p class="section-note" data-i18n="scope.note">المدة محسوبة بأيام العمل، والساعات هي ساعات التنفيذ الفعلية.</p>
-
-            <div class="span">
-              <div class="span__cell">
-                <span class="span__num" data-i18n="span.days">14</span>
-                <span class="span__unit" data-i18n="span.days.u">يوم عمل</span>
-              </div>
-              <div class="span__cell">
-                <span class="span__num" data-i18n="span.hours">42</span>
-                <span class="span__unit" data-i18n="span.hours.u">ساعة تنفيذ</span>
-              </div>
-              <div class="span__cell">
-                <span class="span__num" data-i18n="span.pages">5</span>
-                <span class="span__unit" data-i18n="span.pages.u">صفحات</span>
-              </div>
-            </div>
-
-            <ul class="included">
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.1">تصميم مخصص من الصفر، مش تمبلت جاهز</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.2">نسختان كاملتان: عربي وإنجليزي</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.3">متوافق مع الموبايل والتابلت</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.4">سرعة تحميل وتهيئة أساسية لمحركات البحث</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.5">ربط الدومين والاستضافة لمدة سنة</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.6">نموذج تواصل وزر واتساب مباشر</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.7">تسليم الكود المصدري كامل</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.8">تعديلان مجانيان بعد التسليم</span></li>
-              <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="inc.9">دعم فني 30 يوم</span></li>
-            </ul>
-
-            <div class="addons">
-              <h3 id="tags-title" data-i18n="tags.title">مميزات</h3>
-              <p class="addons__how addons__how--desk" data-i18n="tags.how">كل تاج معلّق على الفاتورة دي ميزة من ضمن الشغل.</p>
-              <div class="tags" role="list" aria-labelledby="tags-title">
-                <div class="hang hang--r" style="--y: 116px; --tilt: 4deg" role="listitem">
-                  <svg class="string" viewBox="0 0 96 56" aria-hidden="true"><circle class="punch" cx="8" cy="28" r="4.5"/><path class="twine" d="M8 28C34 54 60 4 92 28"/><path class="twine twine--twist" d="M8 28C34 54 60 4 92 28"/></svg>
-                  <div class="tag">
-                    <span class="tag__hole" aria-hidden="true"></span>
-                    <span class="tag__name" data-i18n="tag.warranty">ضمان 30 يوم</span>
-                    <span class="tag__desc" data-i18n="tag.warranty.d">على أي خطأ برمجي ناتج عن التنفيذ.</span>
-                    <span class="tag__foot"><span class="tag__price" data-i18n="tag.warranty.f">مشمول</span><span class="tag__state" data-i18n="tag.free">بدون مقابل</span></span>
-                  </div>
-                </div>
-                <div class="hang hang--r" style="--y: 300px; --tilt: -4deg" role="listitem">
-                  <svg class="string" viewBox="0 0 96 56" aria-hidden="true"><circle class="punch" cx="8" cy="28" r="4.5"/><path class="twine" d="M8 28C30 2 62 52 92 28"/><path class="twine twine--twist" d="M8 28C30 2 62 52 92 28"/></svg>
-                  <div class="tag">
-                    <span class="tag__hole" aria-hidden="true"></span>
-                    <span class="tag__name" data-i18n="tag.bilingual">نسختان لغويتان</span>
-                    <span class="tag__desc" data-i18n="tag.bilingual.d">عربي وإنجليزي بنفس التصميم.</span>
-                    <span class="tag__foot"><span class="tag__price" data-i18n="tag.included">مشمول</span><span class="tag__state" data-i18n="tag.free">بدون مقابل</span></span>
-                  </div>
-                </div>
-                <div class="hang hang--r" style="--y: 484px; --tilt: 3deg" role="listitem">
-                  <svg class="string" viewBox="0 0 96 56" aria-hidden="true"><circle class="punch" cx="8" cy="28" r="4.5"/><path class="twine" d="M8 28C32 6 58 50 92 28"/><path class="twine twine--twist" d="M8 28C32 6 58 50 92 28"/></svg>
-                  <div class="tag">
-                    <span class="tag__hole" aria-hidden="true"></span>
-                    <span class="tag__name" data-i18n="tag.code">الكود المصدري</span>
-                    <span class="tag__desc" data-i18n="tag.code.d">الموقع بيبقى ملككم بالكامل.</span>
-                    <span class="tag__foot"><span class="tag__price" data-i18n="tag.included">مشمول</span><span class="tag__state" data-i18n="tag.free">بدون مقابل</span></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Features as an itemised list -->
-          <section class="features" id="features" aria-labelledby="features-title">
-            <h2 id="features-title" data-i18n="features.title">المميزات</h2>
-            <p class="section-note" data-i18n="features.note">كل بند في الجدول جزء من الشغل المسلَّم.</p>
-
-            <aside class="legend" aria-label="Key to the list" data-aria-ar="دليل الجدول" data-aria-en="Key to the list">
-              <div class="legend__paper">
-                <p class="legend__title" data-i18n="legend.title">دليل الجدول</p>
-                <ul>
-                  <li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="legend.yes">مشمول</span></li>
-                  <li><i class="nil" aria-hidden="true"></i><span data-i18n="legend.no">غير مشمول</span></li>
-                  <li><b data-i18n="legend.num">5</b><span data-i18n="legend.numv">الكمية</span></li>
-                </ul>
-              </div>
-            </aside>
-
-            <ul class="specs">
-              <li class="specs__group" data-i18n="g.design">التصميم</li>
-              <li class="line"><span class="line__item" data-i18n="r.pages">صفحات مصممة</span><span class="dots" aria-hidden="true"></span><span class="amt" data-i18n="r.pages.v">5</span></li>
-              <li class="line"><span class="line__item" data-i18n="r.ar">نسخة عربية</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line"><span class="line__item" data-i18n="r.en">نسخة إنجليزية</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line"><span class="line__item" data-i18n="r.rev">مراجعات مجانية</span><span class="dots" aria-hidden="true"></span><span class="amt" data-i18n="r.rev.v">2</span></li>
-              <li class="line"><span class="line__item" data-i18n="r.mobile">تصميم للموبايل</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="specs__group" data-i18n="g.build">البرمجة</li>
-              <li class="line"><span class="line__item" data-i18n="r.seo">تهيئة محركات البحث</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line"><span class="line__item" data-i18n="r.ssl">شهادة SSL</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line line--off"><span class="line__item" data-i18n="r.cms">لوحة تحكم للمحتوى</span><span class="dots" aria-hidden="true"></span><span class="amt"><i class="nil"></i><span class="vh">Not included</span></span></li>
-              <li class="line line--off"><span class="line__item" data-i18n="r.shop">متجر إلكتروني</span><span class="dots" aria-hidden="true"></span><span class="amt"><i class="nil"></i><span class="vh">Not included</span></span></li>
-              <li class="specs__group" data-i18n="g.deliver">التسليم والدعم</li>
-              <li class="line"><span class="line__item" data-i18n="r.domain">ربط الدومين</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line"><span class="line__item" data-i18n="r.hosting">استضافة سنة</span><span class="dots" aria-hidden="true"></span><span class="amt"><svg class="ic"><use href="#i-check"/></svg><span class="vh">Included</span></span></li>
-              <li class="line"><span class="line__item" data-i18n="r.training">تدريب على الإدارة</span><span class="dots" aria-hidden="true"></span><span class="amt" data-i18n="r.training.v">30 دقيقة</span></li>
-              <li class="line"><span class="line__item" data-i18n="r.support">دعم فني</span><span class="dots" aria-hidden="true"></span><span class="amt" data-i18n="r.support.v">30 يوم</span></li>
-            </ul>
-
-          </section>
-
-          <!-- Terms: always printed open, so the PDF carries them -->
-          <section class="terms" id="terms" aria-labelledby="terms-title">
-            <h2 id="terms-title" data-i18n="terms.title">الشروط</h2>
-
-            <article class="term term--hard">
-              <h3 data-i18n="t.return.h">الاسترجاع والاستبدال</h3>
-              <p data-i18n="t.return.p">لا يوجد استرجاع ولا استبدال بعد بدء التنفيذ. المبلغ مقابل شغل اتعمل فعلاً، ومحسوب من تاريخ أول دفعة.</p>
-            </article>
-
-            <article class="term">
-              <h3 data-i18n="t.warranty.h">الضمان</h3>
-              <p data-i18n="t.warranty.p">ضمان 30 يوم من تاريخ التسليم على أي خطأ برمجي أو عطل في الموقع ناتج عن التنفيذ. الضمان لا يغطي: التعديلات الجديدة، مشاكل الاستضافة بعد السنة الأولى، أو أي تغيير في الكود يعمله العميل أو طرف آخر.</p>
-            </article>
-
-            <article class="term">
-              <h3 data-i18n="t.time.h">المدة</h3>
-              <p data-i18n="t.time.p">14 يوم عمل تبدأ من تاريخ استلام المحتوى كامل والموافقة على التصميم. أي تأخير في المحتوى يؤجل التسليم بنفس عدد الأيام.</p>
-            </article>
-
-            <article class="term">
-              <h3 data-i18n="t.scope.h">حدود العمل</h3>
-              <p data-i18n="t.scope.p">المبلغ مقابل نطاق العمل المكتوب في هذه الفاتورة. أي إضافة خارجه تُسعَّر منفصلة قبل التنفيذ.</p>
-            </article>
-          </section>
-
-          <div class="tail">
-            <div class="perf" aria-hidden="true">
-              <svg class="ic"><use href="#i-scissors"/></svg>
-              <span data-i18n="perf">هنا القطع<span class="perf__long"> — احتفظ بالجزء العلوي للرجوع إليه</span></span>
-            </div>
-
-            <div class="paper paper--coupon">
-              <section class="sign" id="contact" aria-labelledby="sign-title">
-                <h2 id="sign-title" data-i18n="sign.title">التوقيع والتواصل</h2>
-
-                <div class="sign__grid">
-                  <div class="sign__cell">
-                    <span class="sign__label" data-i18n="sign.name">عن سينتريكس</span>
-                    <span class="sign__value" data-i18n="sign.name.v">حسين ناصف</span>
-                    <span class="sign__rule" aria-hidden="true"></span>
-                  </div>
-                  <div class="sign__cell">
-                    <span class="sign__label" data-i18n="sign.date">التاريخ</span>
-                    <span class="sign__value"><time data-today datetime=""></time></span>
-                    <span class="sign__rule" aria-hidden="true"></span>
-                  </div>
-                </div>
-
-                <p class="sign__contact">
-                  <span data-i18n="sign.city">الإسكندرية، مصر</span>
-                  <span class="sign__dot" aria-hidden="true">·</span>
-                  <a href="tel:+201023981766" dir="ltr">+20 102 398 1766</a>
-                  <span class="sign__dot" aria-hidden="true">·</span>
-                  <a href="mailto:seentrx@gmail.com" dir="ltr">seentrx@gmail.com</a>
-                  <span class="sign__dot" aria-hidden="true">·</span>
-                  <a href="https://seentrx.hn-mes.com" dir="ltr">seentrx.hn-mes.com</a>
-                </p>
-
-                <img class="sign__slogan" src="sl-w.png" alt="See'n What's Next." width="188" height="30">
-              </section>
-
-              <footer class="foot">
-                <svg class="barcode" role="img" aria-label="Barcode" data-barcode viewBox="0 0 367 56" preserveAspectRatio="none"></svg>
-                <p class="foot__code" data-barcode-text>SNX-2026-0001</p>
-                <p class="foot__actions">
-                  <button type="button" class="linkbtn foot__copy" data-copy-code data-i18n="foot.copy">انسخ رقم الفاتورة</button>
-                  <button type="button" class="linkbtn foot__new" data-new-invoice data-i18n="foot.new">فاتورة جديدة</button>
-                </p>
-                <p class="foot__thanks" data-i18n="foot.thanks">شكراً لثقتكم في سينتريكس.</p>
-                <p class="foot__legal" data-i18n="foot.legal">سينتريكس — استوديو تصميم وتطوير مواقع، الإسكندرية، مصر.</p>
-              </footer>
-            </div>
-          </div>
-
+      <div class="field">
+        <span>العملة</span>
+        <div class="chips" role="group" aria-label="العملة">
+          <button type="button" class="chip" data-cur="EGP">ج.م</button>
+          <button type="button" class="chip" data-cur="USD">دولار</button>
+          <button type="button" class="chip" data-cur="SAR">ريال</button>
         </div>
       </div>
-    </div>
-  </main>
 
-  <!-- Themed confirmation: a void slip. Opened by "فاتورة جديدة". -->
-  <dialog class="slipdialog" id="void-dialog" aria-labelledby="void-title" aria-describedby="void-desc">
-    <div class="slipdialog__paper">
-      <h2 id="void-title" data-i18n="void.title">نبدأ فاتورة جديدة؟</h2>
-      <p id="void-desc" data-i18n="void.desc">اسم العميل والدومين والمبلغ هيتفضّوا، ورقم الفاتورة هيزيد واحد. الشغل والضمان والشروط زي ما هما.</p>
-      <span class="stamp slipdialog__stamp" aria-hidden="true" data-i18n="void.stamp">جديدة</span>
-      <div class="slipdialog__actions">
-        <button type="button" class="btn btn--ghost" data-dialog-cancel data-i18n="void.cancel">سيبها زي ما هي</button>
-        <button type="button" class="btn btn--danger" data-dialog-confirm data-i18n="void.confirm">فاتورة جديدة</button>
+      <label class="field">
+        <span>الخدمة</span>
+        <input data-field="service" type="text" autocomplete="off" spellcheck="false" placeholder="اكتب: موقع، لوجو، مونتاج…">
+      </label>
+
+      <div class="chips" role="group" aria-label="خدمات جاهزة">
+        <button type="button" class="chip" data-suggest="website">موقع</button>
+        <button type="button" class="chip" data-suggest="logo">لوجو وهوية</button>
+        <button type="button" class="chip" data-suggest="social">سوشيال ميديا</button>
+        <button type="button" class="chip" data-suggest="video">مونتاج</button>
+        <button type="button" class="chip" data-suggest="ads">حملة إعلانية</button>
+        <button type="button" class="chip" data-suggest="seo">تحسين محركات البحث</button>
       </div>
+
+      <p class="match" data-match aria-live="polite"></p>
+
+      <div class="panel__actions">
+        <button type="button" class="btn btn--solid" data-print>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6V2.5h7V6M4.5 12H3V6h10v6h-1.5M4.5 9.5h7v4h-7z"/></svg>
+          طباعة PDF
+        </button>
+        <button type="button" class="btn" data-image>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5V13h11v-1.5M8 2.5v7M5 6.5L8 9.5l3-3"/></svg>
+          حفظ كصورة
+        </button>
+        <button type="button" class="btn" data-new>فاتورة جديدة</button>
+      </div>
+
+      <p class="panel__note">اللي بتكتبه بيتحفظ على الجهاز ده لوحده. اطبع من نفس الجهاز اللي كتبت عليه.</p>
+    </aside>
+
+    <main class="stage">
+      <article class="sheet" id="sheet">
+
+        <header class="head">
+          <div class="brand">
+            <img class="brand__mark" src="mark-b.png" alt="" width="30" height="34">
+            <img class="brand__word" src="wm-b.png" alt="Seentrx" width="132" height="37">
+          </div>
+          <div class="head__doc">
+            <span class="head__kind">فاتورة</span>
+            <b class="head__no" data-out="no">SNX-2026-0001</b>
+            <time class="head__date" data-out="date">30 ديسمبر 2026</time>
+          </div>
+        </header>
+
+        <div class="double-rule" aria-hidden="true"></div>
+
+        <p class="lede">شغل اتسلّم، ومبلغ اتدفع، والورقة دي بتقول إيه اللي اتعمل بالظبط.</p>
+
+        <section class="billto">
+          <div class="billto__row">
+            <span class="billto__label">إلى</span>
+            <span class="billto__value billto__value--name" data-out="client">اسم العميل</span>
+          </div>
+          <div class="billto__row">
+            <span class="billto__label">الموقع</span>
+            <span class="billto__value" data-out="domain">example.com</span>
+          </div>
+        </section>
+
+        <section class="amount">
+          <span class="amount__label">المبلغ المدفوع</span>
+          <p class="amount__fig"><b data-out="price">0</b><i data-out="cur">ج.م</i></p>
+          <span class="amount__note" data-out="amount-note">اتدفع بالكامل.</span>
+        </section>
+
+        <section class="service">
+          <h2 class="section-label">اللي اتعمل</h2>
+          <p class="service__name" data-out="service">تصميم وتطوير موقع</p>
+          <ul class="feats" data-out="features"></ul>
+        </section>
+
+        <section class="terms">
+          <div class="term">
+            <h2 class="section-label">الاسترجاع والاستبدال</h2>
+            <p>مفيش استرجاع ولا استبدال بعد ما التنفيذ يبدأ. المبلغ مقابل شغل اتعمل فعلًا.</p>
+          </div>
+          <div class="term">
+            <h2 class="section-label">الضمان</h2>
+            <p>٣٠ يوم من التسليم على أي عطل سببه الشغل نفسه. مش بيغطي تعديلات جديدة، ولا تغييرات في الكود يعملها حد تاني، ولا مشاكل الاستضافة بعد السنة الأولى.</p>
+          </div>
+        </section>
+
+        <p class="charity">
+          <span class="charity__mark" aria-hidden="true">١٪</span>
+          <span>من كل فاتورة بتطلع من سينتريكس لمؤسسة <b>صناع الحياة</b>، عشان الفلوس تعدّي لحد محتاجها. <a href="https://lifemakers.net/" target="_blank" rel="noopener">lifemakers.net</a></span>
+        </p>
+
+        <div class="watermark" aria-hidden="true"></div>
+
+        <footer class="foot">
+          <div class="foot__verify">
+            <img class="foot__qr" alt="كود بيقرا بيانات الفاتورة" data-out="qr">
+            <span class="foot__hash" data-out="hash" dir="ltr">—</span>
+          </div>
+          <div class="foot__stamp" aria-hidden="true"><img class="foot__mark" src="mark-red.png" alt=""></div>
+          <div class="foot__lines">
+            <p class="foot__brand">سينتريكس — استوديو تصميم وتطوير، الإسكندرية</p>
+            <p class="foot__contact">
+              <a href="tel:+201023981766" dir="ltr">+20 102 398 1766</a>
+              <span aria-hidden="true">·</span>
+              <a href="mailto:seentrx@gmail.com" dir="ltr">seentrx@gmail.com</a>
+              <span aria-hidden="true">·</span>
+              <a href="https://seentrx.hn-mes.com" dir="ltr">seentrx.hn-mes.com</a>
+            </p>
+          </div>
+        </footer>
+
+      </article>
+    </main>
+  </div>
+
+  <button type="button" class="fab" data-open>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5l8-8 2 2-8 8H2.5z"/></svg>
+    تعديل
+  </button>
+
+  <dialog class="dialog" id="new-dialog" aria-labelledby="new-title">
+    <h2 id="new-title">فاتورة جديدة؟</h2>
+    <p>اسم العميل والخدمة والمبلغ هيتفضّوا، ورقم الفاتورة هيزيد واحد. الشروط والضمان زي ما هما.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn" data-cancel>سيبها</button>
+      <button type="button" class="btn btn--solid" data-confirm>فاتورة جديدة</button>
     </div>
   </dialog>
 
-  <!-- Themed notices: chits of receipt paper that feed up from the bottom edge -->
-  <div class="chits" role="region" aria-label="Notices" aria-live="polite" data-chits></div>
-
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>
