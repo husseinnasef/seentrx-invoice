@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>فاتورة سينتريكس</title>
-  <meta name="description" content="فاتورة سينتريكس: اكتب اسم العميل والخدمة والمبلغ في الخانة الجانبية، واطبعها أو نزّلها PDF.">
+  <meta name="description" content="فاتورة سينتريكس: يُكتب اسم العميل والخدمة والمبلغ في اللوحة الجانبية، ثم تُطبع الفاتورة أو تُنزَّل بصيغة PDF.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,7 @@
     <aside class="panel" id="panel" aria-label="بيانات الفاتورة">
       <div class="panel__top">
         <h1 class="panel__title">بيانات الفاتورة</h1>
-        <button type="button" class="panel__close" data-close aria-label="اقفل الخانة">
+        <button type="button" class="panel__close" data-close aria-label="إغلاق اللوحة">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
       </div>
@@ -43,6 +43,11 @@
       <label class="field">
         <span>المبلغ</span>
         <input data-field="price" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+      </label>
+
+      <label class="field">
+        <span>الخصم (مبلغ أو نسبة)</span>
+        <input data-field="discount" type="text" autocomplete="off" placeholder="مثال: 2000 أو 10%">
       </label>
 
       <div class="field">
@@ -107,7 +112,7 @@
               <img class="rhead__mark" src="mark-b.png" alt="" width="26" height="30">
               <img class="rhead__word" src="wm-b.png" alt="Seentrx" width="118" height="33">
             </div>
-            <p class="rhead__tag">استوديو تصميم وتطوير — الإسكندرية</p>
+            <p class="rhead__tag">استوديو للتصميم والتطوير — الإسكندرية</p>
           </header>
 
           <div class="dash"></div>
@@ -130,13 +135,17 @@
           <div class="total">
             <span class="total__label">المبلغ المدفوع</span>
             <p class="total__fig"><b data-out="price">0</b><i data-out="cur">ج.م</i></p>
-            <span class="total__note" data-out="amount-note">اتدفع بالكامل.</span>
+            <p class="total__save" data-out="save" hidden>
+              <s data-out="before">0</s>
+              <span>خُصم <b data-out="saving">0</b> <i data-out="pct"></i> — وفّرها العميل.</span>
+            </p>
+            <span class="total__note" data-out="amount-note">سُدِّد المبلغ بالكامل.</span>
           </div>
 
           <div class="dash"></div>
 
           <section class="svc">
-            <h2 class="lab">اللي اتعمل</h2>
+            <h2 class="lab">نطاق العمل المنفَّذ</h2>
             <p class="svc__name" data-out="service">تصميم وتطوير موقع</p>
             <p class="svc__site" data-out="site" hidden></p>
             <ul class="feats" data-out="features"></ul>
@@ -145,7 +154,7 @@
           <div class="dash"></div>
 
           <section class="promo">
-            <h2 class="lab lab--red">سينتريكس بتعمل إيه</h2>
+            <h2 class="lab lab--red">ما تقدّمه سينتريكس</h2>
             <ul class="promo__list">
               <li>مواقع إلكترونية</li>
               <li>هوية ولوجو</li>
@@ -154,14 +163,14 @@
               <li>حملات إعلانية</li>
               <li>تحسين محركات البحث</li>
             </ul>
-            <p class="promo__line">بنعمل الحاجة اللي بتخلّي العميل يلاقيك، ويفهمك، ويصدّقك.</p>
+            <p class="promo__line">نصنع ما يجعل عميلك يجدك، ويفهمك، ويثق بك.</p>
           </section>
 
           <div class="dash"></div>
 
           <section class="offer">
-            <h2 class="lab lab--red">عرض جاي مع الفاتورة</h2>
-            <p>اللي يجي ومعاه الفاتورة دي بياخد لحد <b>١٥٪</b> خصم على أي خدمة، لو جالنا في خلال ٤ أيام من تاريخها.</p>
+            <h2 class="lab lab--red">عرضٌ مرفق بالفاتورة</h2>
+            <p>يُمنَح حامل هذه الفاتورة خصمًا يصل إلى <b>١٥٪</b> على أي خدمة، بشرط الحضور خلال أربعة أيام من تاريخ الفاتورة.</p>
           </section>
 
           <div class="dash"></div>
@@ -169,27 +178,27 @@
           <section class="terms">
             <div class="term">
               <h2 class="lab">الضمان</h2>
-              <p>سنة كاملة على أي مشكلة في الموقع نفسه. مشاكل الدومين مش داخلة، لكن سينتريكس بتصلّحها أو بتغيّرها ببلاش في نفس السنة.</p>
+              <p>سنة كاملة على أي خلل في الموقع ذاته. أعطال النطاق خارج الضمان، غير أنّ سينتريكس تتولّى إصلاحه أو استبداله دون مقابل خلال السنة نفسها، ولا يشمل الضمان ما يطرأ من تعديل أو عبث أو سوء استخدام.</p>
             </div>
             <div class="term">
               <h2 class="lab">بعد السنة</h2>
-              <p>مش مسؤولة غير باشتراك شهري، والموقع بيفضل معاك زي ما هو.</p>
+              <p>بعد انقضاء السنة لا تتحمّل سينتريكس مسؤولية عن الموقع إلا بموجب اشتراك شهري، ويبقى الموقع ملكًا للعميل كما هو.</p>
             </div>
             <div class="term">
               <h2 class="lab">التعديلات والاسترجاع</h2>
-              <p>ثلاث تعديلات على الموقع. مفيش استرجاع بعد ما التنفيذ يبدأ، لأن المبلغ مقابل شغل اتعمل.</p>
+              <p>يُتاح ثلاث تعديلات على الموقع. ولا يجوز الاسترجاع بعد بدء التنفيذ، إذ إن المبلغ مقابل عمل أُنجز فعلًا.</p>
             </div>
             <div class="term">
               <h2 class="lab">الفحص</h2>
-              <p>حسب فحصنا: خمس مراجعات فحص ومراجعة بمساعدة الذكاء الاصطناعي، وطلعت من غير أخطاء.</p>
+              <p>بحسب فحصنا: خضع العمل لخمس مراجعات فحص، ولمراجعة بمساعدة الذكاء الاصطناعي، ولم يُرصد فيه أي خطأ.</p>
             </div>
             <div class="term">
               <h2 class="lab">سوء الاستخدام</h2>
-              <p>مش مسؤولين عن سوء الاستخدام أو العبث من أي حد.</p>
+              <p>لا تتحمّل سينتريكس مسؤولية سوء الاستخدام أو العبث من أي جهة.</p>
             </div>
             <div class="term">
               <h2 class="lab">حقوق الاستخدام</h2>
-              <p>من حقنا نستخدم الشغل في الدعاية لشغلنا، بشكل مبيضرّش العميل.</p>
+              <p>يحقّ لسينتريكس استخدام العمل في الدعاية لأعمالها، بما لا يضرّ بالعميل.</p>
             </div>
           </section>
 
@@ -197,7 +206,7 @@
 
           <section class="charity">
             <img class="charity__logo" src="lm-logo.png" alt="مؤسسة صناع الحياة مصر">
-            <p>جزء من كل فاتورة بيروح لمؤسسة <b>صناع الحياة</b>، عشان الفلوس تعدّي لحد محتاجها.</p>
+            <p>يُخصَّص جزء من كل فاتورة لمؤسسة <b>صناع الحياة</b>، ليتّصل العون بمن يحتاجه.</p>
           </section>
 
           <div class="dash"></div>
@@ -226,9 +235,9 @@
 
   <dialog class="dialog" id="new-dialog" aria-labelledby="new-title">
     <h2 id="new-title">فاتورة جديدة؟</h2>
-    <p>اسم العميل والخدمة والمبلغ هيتفضّوا، ورقم الفاتورة هيزيد واحد. الشروط والضمان زي ما هما.</p>
+    <p>سيُفرَّغ اسم العميل والخدمة والمبلغ، ويزيد رقم الفاتورة واحدًا. تبقى الشروط والضمان كما هما.</p>
     <div class="dialog__actions">
-      <button type="button" class="btn" data-cancel>سيبها</button>
+      <button type="button" class="btn" data-cancel>إلغاء</button>
       <button type="button" class="btn btn--solid" data-confirm>فاتورة جديدة</button>
     </div>
   </dialog>
