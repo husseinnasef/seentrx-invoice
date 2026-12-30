@@ -440,20 +440,99 @@
     else { img.addEventListener('load', done, { once: true }); img.addEventListener('error', () => res(null), { once: true }); }
   });
 
-  const saveImage = async () => {
+  const b64 = (buf) => {
+    const bytes = new Uint8Array(buf);
+    let out = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(out);
+  };
+
+  const fontCSS = async () => {
+    const links = [...document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]')];
+    const keepRange = /U\+0(0[0-9A-F]{2}|6[0-9A-F]{2})|U\+06[0-9A-F]{2}/i;
+    let css = '';
+    for (const l of links) {
+      let txt;
+      try { txt = await (await fetch(l.href)).text(); } catch { continue; }
+      const blocks = txt.split('@font-face').slice(1);
+      for (const b of blocks) {
+        const body = b.slice(0, b.indexOf('}') + 1);
+        if (!keepRange.test(body)) continue;
+        const m = body.match(/url\((https:[^)]+)\)/);
+        if (!m) continue;
+        try {
+          const buf = await (await fetch(m[1])).arrayBuffer();
+          css += '@font-face' + body.replace(m[1], 'data:font/woff2;base64,' + b64(buf)) + '\n';
+        } catch { css += '@font-face' + body + '\n'; }
+      }
+    }
+    return css;
+  };
+
+  const buildImage = async () => {
     const sheet = $('#sheet');
+    const w = Math.round(sheet.getBoundingClientRect().width);
+    const h = Math.round(sheet.getBoundingClientRect().height);
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch {} }
+    const [fonts, pageCss] = await Promise.all([
+      fontCSS(),
+      fetch('style.css').then((r) => r.text()).catch(() => ''),
+    ]);
+    const clone = sheet.cloneNode(true);
+    const srcImgs = [...sheet.querySelectorAll('img')];
+    const dstImgs = [...clone.querySelectorAll('img')];
+    for (let i = 0; i < dstImgs.length; i++) {
+      try {
+        const d = await toDataURL(srcImgs[i]);
+        if (d) dstImgs[i].setAttribute('src', d);
+      } catch {}
+    }
+    clone.style.margin = '0';
+    clone.style.width = w + 'px';
+    clone.style.transform = 'none';
+    clone.style.filter = 'none';
+    const xhtml = new XMLSerializer().serializeToString(clone);
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      '<foreignObject width="100%" height="100%">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml" style="direction:rtl;background:#fff">' +
+      '<style>' + fonts + pageCss + '</style>' + xhtml +
+      '</div></foreignObject></svg>';
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await new Promise((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('svg render failed')); });
+    const scale = 2;
+    const raw = document.createElement('canvas');
+    raw.width = w * scale; raw.height = h * scale;
+    const rctx = raw.getContext('2d');
+    rctx.fillStyle = '#ffffff';
+    rctx.fillRect(0, 0, raw.width, raw.height);
+    rctx.drawImage(img, 0, 0, raw.width, raw.height);
+    // trim the empty tail the clone's shadow leaves behind
+    const data = rctx.getImageData(0, 0, raw.width, raw.height).data;
+    let last = raw.height - 1;
+    const rowInk = (y) => {
+      for (let x = 0; x < raw.width; x += 3) {
+        const i = (y * raw.width + x) * 4;
+        if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) return true;
+      }
+      return false;
+    };
+    while (last > 10 && !rowInk(last)) last--;
+    const out = document.createElement('canvas');
+    out.width = raw.width;
+    out.height = Math.min(raw.height, last + 24);
+    out.getContext('2d').drawImage(raw, 0, 0);
+    return out;
+  };
+
+  const saveImage = async () => {
     const btn = $('[data-image]');
     const name = `seentrx-${invoiceNo()}-${(state.client.trim() || 'invoice').replace(/\s+/g, '-')}.png`;
     btn.disabled = true;
     try {
-      if (typeof html2canvas !== 'function') throw new Error('no lib');
-      const canvas = await html2canvas(sheet, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        useCORS: true,
-        logging: false,
-        windowWidth: sheet.scrollWidth,
-      });
+      const canvas = await buildImage();
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
       a.download = name;
@@ -468,6 +547,7 @@
     }
   };
   $('[data-image]').addEventListener('click', saveImage);
+  window.SeentrxImage = buildImage;
 
   $$('[data-site-suggest]').forEach((b) => b.addEventListener('click', () => {
     state.site = b.dataset.siteSuggest;
