@@ -249,37 +249,17 @@
   const saveImage = async () => {
     const sheet = $('#sheet');
     const btn = $('[data-image]');
-    const label = btn.innerHTML;
+    const name = `seentrx-${invoiceNo()}-${(state.client.trim() || 'invoice').replace(/\s+/g, '-')}.png`;
     btn.disabled = true;
     try {
-      const css = await fetch('style.css').then((r) => r.text());
-      const clone = sheet.cloneNode(true);
-      const imgs = [...clone.querySelectorAll('img')];
-      const srcs = await Promise.all([...sheet.querySelectorAll('img')].map(toDataURL));
-      imgs.forEach((im, i) => { if (srcs[i]) im.src = srcs[i]; else im.remove(); });
-      clone.querySelectorAll('.watermark').forEach((w) => {
-        const u = getComputedStyle(sheet.querySelector('.watermark')).backgroundImage;
-        if (u && u !== 'none') w.style.backgroundImage = u;
+      if (typeof html2canvas !== 'function') throw new Error('no lib');
+      const canvas = await html2canvas(sheet, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        windowWidth: sheet.scrollWidth,
       });
-      const w = Math.round(sheet.getBoundingClientRect().width);
-      const h = sheet.scrollHeight;
-      const scale = 2;
-      const markup = new XMLSerializer().serializeToString(clone);
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}">`
-        + `<foreignObject x="0" y="0" width="${w}" height="${h}">`
-        + `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;background:#fff">`
-        + `<style>${css}</style>${markup}</div></foreignObject></svg>`;
-      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      const canvas = document.createElement('canvas');
-      canvas.width = w * scale;
-      canvas.height = h * scale;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const name = `seentrx-${invoiceNo()}-${(state.client.trim() || 'invoice').replace(/\s+/g, '-')}.png`;
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
       a.download = name;
@@ -287,11 +267,10 @@
       a.click();
       a.remove();
     } catch (err) {
-      console.warn('image export failed', err);
+      console.warn('image export failed, falling back to print', err);
       window.print();
     } finally {
       btn.disabled = false;
-      btn.innerHTML = label;
     }
   };
   $('[data-image]').addEventListener('click', saveImage);
