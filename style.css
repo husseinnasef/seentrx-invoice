@@ -1766,7 +1766,7 @@ html[lang="en"] h1 { letter-spacing: -0.02em; }
   .included li { padding-block: 1.5pt; font-size: 9pt; }
   .specs { margin-top: 7pt !important; }
   .specs .line { padding-block: 2pt !important; font-size: 9pt; }
-  .specs__group { padding-top: 7pt !important; padding-bottom: 2pt !important; }
+  .specs__group { padding-top: 7pt !important; padding-bottom: 2pt !important; break-after: avoid; break-inside: avoid; }
   .terms { gap: 4pt; }
   .term { padding-block: 3.5pt 4.5pt; }
   .term h3 { font-size: 8.5pt; }
