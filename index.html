@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>فاتورة سينتريكس</title>
-  <meta name="description" content="فاتورة سينتريكس: اكتب اسم العميل والخدمة والمبلغ في الخانة الجانبية، واطبعها PDF.">
+  <meta name="description" content="فاتورة سينتريكس: اكتب اسم العميل والخدمة والمبلغ في الخانة الجانبية، واطبعها أو نزّلها PDF.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,6 +31,11 @@
       </label>
 
       <label class="field">
+        <span>تاريخ الفاتورة</span>
+        <input data-field="date" type="date">
+      </label>
+
+      <label class="field">
         <span>موقع العميل</span>
         <input data-field="domain" type="text" autocomplete="off" spellcheck="false" placeholder="example.com">
       </label>
@@ -53,6 +58,18 @@
         <span>الخدمة</span>
         <input data-field="service" type="text" autocomplete="off" spellcheck="false" placeholder="اكتب: موقع، لوجو، مونتاج…">
       </label>
+
+      <div class="field" data-site-field hidden>
+        <span>الموقع اللي أخده</span>
+        <input data-field="site" type="text" autocomplete="off" spellcheck="false" placeholder="مثال: موقع تعريفي">
+        <div class="chips" role="group" aria-label="أنواع المواقع">
+          <button type="button" class="chip" data-site-suggest="موقع تعريفي">موقع تعريفي</button>
+          <button type="button" class="chip" data-site-suggest="متجر إلكتروني">متجر إلكتروني</button>
+          <button type="button" class="chip" data-site-suggest="لاندنج بيدج">لاندنج بيدج</button>
+          <button type="button" class="chip" data-site-suggest="موقع شركة">موقع شركة</button>
+          <button type="button" class="chip" data-site-suggest="بورتفوليو">بورتفوليو</button>
+        </div>
+      </div>
 
       <div class="chips" role="group" aria-label="خدمات جاهزة">
         <button type="button" class="chip" data-suggest="website">موقع</button>
@@ -82,82 +99,110 @@
 
     <main class="stage">
       <article class="sheet" id="sheet">
+        <div class="receipt">
+          <div class="watermark" aria-hidden="true"></div>
 
-        <header class="head">
-          <div class="brand">
-            <img class="brand__mark" src="mark-b.png" alt="" width="30" height="34">
-            <img class="brand__word" src="wm-b.png" alt="Seentrx" width="132" height="37">
+          <header class="rhead">
+            <div class="rhead__lock">
+              <img class="rhead__mark" src="mark-b.png" alt="" width="26" height="30">
+              <img class="rhead__word" src="wm-b.png" alt="Seentrx" width="118" height="33">
+            </div>
+            <p class="rhead__tag">استوديو تصميم وتطوير — الإسكندرية</p>
+          </header>
+
+          <div class="dash"></div>
+
+          <div class="meta">
+            <span class="meta__kind">فاتورة</span>
+            <b class="meta__no" data-out="no">SNX-2026-0001</b>
+            <time class="meta__date" data-out="date">30 ديسمبر 2026</time>
           </div>
-          <div class="head__doc">
-            <span class="head__kind">فاتورة</span>
-            <b class="head__no" data-out="no">SNX-2026-0001</b>
-            <time class="head__date" data-out="date">30 ديسمبر 2026</time>
+
+          <div class="dash"></div>
+
+          <div class="rows">
+            <div class="row"><span>إلى</span><b data-out="client">اسم العميل</b></div>
+            <div class="row"><span>الموقع</span><b data-out="domain">example.com</b></div>
           </div>
-        </header>
 
-        <div class="double-rule" aria-hidden="true"></div>
+          <div class="dash"></div>
 
-        <p class="lede">شغل اتسلّم، ومبلغ اتدفع، والورقة دي بتقول إيه اللي اتعمل بالظبط.</p>
-
-        <section class="billto">
-          <div class="billto__row">
-            <span class="billto__label">إلى</span>
-            <span class="billto__value billto__value--name" data-out="client">اسم العميل</span>
+          <div class="total">
+            <span class="total__label">المبلغ المدفوع</span>
+            <p class="total__fig"><b data-out="price">0</b><i data-out="cur">ج.م</i></p>
+            <span class="total__note" data-out="amount-note">اتدفع بالكامل.</span>
           </div>
-          <div class="billto__row">
-            <span class="billto__label">الموقع</span>
-            <span class="billto__value" data-out="domain">example.com</span>
-          </div>
-        </section>
 
-        <section class="amount">
-          <span class="amount__label">المبلغ المدفوع</span>
-          <p class="amount__fig"><b data-out="price">0</b><i data-out="cur">ج.م</i></p>
-          <span class="amount__note" data-out="amount-note">اتدفع بالكامل.</span>
-        </section>
+          <div class="dash"></div>
 
-        <section class="service">
-          <h2 class="section-label">اللي اتعمل</h2>
-          <p class="service__name" data-out="service">تصميم وتطوير موقع</p>
-          <ul class="feats" data-out="features"></ul>
-        </section>
+          <section class="svc">
+            <h2 class="lab">اللي اتعمل</h2>
+            <p class="svc__name" data-out="service">تصميم وتطوير موقع</p>
+            <p class="svc__site" data-out="site" hidden></p>
+            <ul class="feats" data-out="features"></ul>
+          </section>
 
-        <section class="terms">
-          <div class="term">
-            <h2 class="section-label">الاسترجاع والاستبدال</h2>
-            <p>مفيش استرجاع ولا استبدال بعد ما التنفيذ يبدأ. المبلغ مقابل شغل اتعمل فعلًا.</p>
-          </div>
-          <div class="term">
-            <h2 class="section-label">الضمان</h2>
-            <p>٣٠ يوم من التسليم على أي عطل سببه الشغل نفسه. مش بيغطي تعديلات جديدة، ولا تغييرات في الكود يعملها حد تاني، ولا مشاكل الاستضافة بعد السنة الأولى.</p>
-          </div>
-        </section>
+          <div class="dash"></div>
 
-        <p class="charity">
-          <span class="charity__mark" aria-hidden="true">١٪</span>
-          <span>من كل فاتورة بتطلع من سينتريكس لمؤسسة <b>صناع الحياة</b>، عشان الفلوس تعدّي لحد محتاجها. <a href="https://lifemakers.net/" target="_blank" rel="noopener">lifemakers.net</a></span>
-        </p>
+          <section class="promo">
+            <h2 class="lab lab--red">سينتريكس بتعمل إيه</h2>
+            <ul class="promo__list">
+              <li>مواقع إلكترونية</li>
+              <li>هوية ولوجو</li>
+              <li>سوشيال ميديا</li>
+              <li>مونتاج</li>
+              <li>حملات إعلانية</li>
+              <li>تحسين محركات البحث</li>
+            </ul>
+            <p class="promo__line">بنعمل الحاجة اللي بتخلّي العميل يلاقيك، ويفهمك، ويصدّقك.</p>
+          </section>
 
-        <div class="watermark" aria-hidden="true"></div>
+          <div class="dash"></div>
 
-        <footer class="foot">
-          <div class="foot__verify">
-            <img class="foot__qr" alt="كود بيقرا بيانات الفاتورة" data-out="qr">
-            <span class="foot__hash" data-out="hash" dir="ltr">—</span>
-          </div>
-          <div class="foot__stamp" aria-hidden="true"><img class="foot__mark" src="mark-red.png" alt=""></div>
-          <div class="foot__lines">
-            <p class="foot__brand">سينتريكس — استوديو تصميم وتطوير، الإسكندرية</p>
-            <p class="foot__contact">
+          <section class="offer">
+            <h2 class="lab lab--red">عرض جاي مع الفاتورة</h2>
+            <p>اللي يجي ومعاه الفاتورة دي بياخد لحد <b>١٥٪</b> خصم على أي خدمة عايزها. شرط واحد: يجي في خلال أسبوع من تاريخ الفاتورة.</p>
+          </section>
+
+          <div class="dash"></div>
+
+          <section class="terms">
+            <div class="term">
+              <h2 class="lab">الضمان</h2>
+              <p>سنة كاملة على أي مشكلة في الموقع نفسه. مشاكل الدومين مش داخلة في الضمان، لكن لو حصلت مشكلة في الدومين سينتريكس بتغيّره أو بتصلّحه ببلاش في نفس السنة.</p>
+            </div>
+            <div class="term">
+              <h2 class="lab">بعد السنة</h2>
+              <p>سينتريكس مش مسؤولة عن الموقع غير باشتراك شهري. الموقع بيفضل معاك زي ما هو.</p>
+            </div>
+            <div class="term">
+              <h2 class="lab">التعديلات والاسترجاع</h2>
+              <p>مسموح بثلاث تعديلات على الموقع. مفيش استرجاع ولا استبدال بعد ما التنفيذ يبدأ، لأن المبلغ مقابل شغل اتعمل فعلًا.</p>
+            </div>
+          </section>
+
+          <div class="dash"></div>
+
+          <section class="charity">
+            <img class="charity__logo" src="lm-logo.png" alt="مؤسسة صناع الحياة مصر">
+            <p>جزء من كل فاتورة بتطلع من سينتريكس بيروح لمؤسسة <b>صناع الحياة</b>، عشان الفلوس تعدّي لحد محتاجها.</p>
+          </section>
+
+          <div class="dash"></div>
+
+          <footer class="rfoot">
+            <div class="rfoot__stamp" aria-hidden="true"><img src="mark-red.png" alt=""></div>
+            <div class="rfoot__qr"><img data-out="qr" alt="كود بيقرا بيانات الفاتورة"><span data-out="hash" dir="ltr">—</span></div>
+            <p class="rfoot__contact">
               <a href="tel:+201023981766" dir="ltr">+20 102 398 1766</a>
               <span aria-hidden="true">·</span>
               <a href="mailto:seentrx@gmail.com" dir="ltr">seentrx@gmail.com</a>
               <span aria-hidden="true">·</span>
               <a href="https://seentrx.hn-mes.com" dir="ltr">seentrx.hn-mes.com</a>
             </p>
-          </div>
-        </footer>
+          </footer>
 
+        </div>
       </article>
     </main>
   </div>
