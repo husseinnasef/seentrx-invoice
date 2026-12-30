@@ -1,0 +1,1832 @@
+/*
+  Tally: pricing page (Screenery template 17)
+  1. Tokens, base and browser surfaces, then the printer header.
+  2. The receipt: paper, intro, order builder (billing, plans, seats, tags, bill), comparison, FAQ.
+  3. Components (select, notices, confirmation dialog), the tear-off coupon (trial form, barcode),
+     motion, and the inline-tag layout for narrow screens.
+  Every colour is mixed from --paper, --desk, --ink and --red. Change those four and the whole page follows.
+*/
+
+/* ---------- Tokens ---------- */
+:root {
+  /* Palette */
+  --paper: #fdfcf8;
+  --desk: #d9d5cc;
+  --ink: #1a1a1a;
+  --red: #d92b1f;
+
+  /* Derived tones (all mixed from the four above) */
+  --ink-soft: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  --ink-faint: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  --paper-shade: color-mix(in srgb, var(--desk) 42%, var(--paper));
+  --desk-deep: color-mix(in srgb, var(--ink) 16%, var(--desk));
+  --ink-deep: color-mix(in srgb, var(--ink) 55%, #000);
+  --housing-edge: color-mix(in srgb, var(--paper) 14%, var(--ink));
+  --red-wash: color-mix(in srgb, var(--red) 9%, var(--paper));
+  --red-deep: color-mix(in srgb, var(--red) 80%, var(--ink)); /* small red print on shaded paper */
+  --on-ink-soft: color-mix(in srgb, var(--paper) 74%, var(--ink)); /* secondary print on an inverse block */
+  --shadow-slip: drop-shadow(0 10px 12px color-mix(in srgb, var(--ink) 26%, transparent)) drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 55%, transparent));
+
+  /* Type */
+  --serif: "Young Serif", "Iowan Old Style", Georgia, serif;
+  --mono: "Azeret Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-0: 0.6875rem;  /* 11 */
+  --fs-1: 0.75rem;    /* 12 */
+  --fs-2: 0.8125rem;  /* 13 */
+  --fs-3: 0.875rem;   /* 14, receipt body */
+  --fs-4: 1.0625rem;  /* 17 */
+  --fs-h3: 1.25rem;
+  --fs-h2: clamp(1.75rem, 1.15rem + 2.6vw, 2.75rem);
+  --fs-h1: clamp(2.25rem, 0.9rem + 6vw, 4.75rem);
+  --fs-due: clamp(3.5rem, 1.5rem + 9.4vw, 6rem); /* the poster total */
+
+  /* Space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 72px;
+
+  /* Shape */
+  --r-print: 2px;   /* printed blocks are nearly square */
+  --r-tag: 5px;
+  --r-housing: 18px;
+  --rule: 1.5px;
+
+  /* Layout */
+  --receipt-w: 700px;
+  --pad: 52px;
+  --printer-h: 68px;
+  --head: 70px;    /* blank paper between the slot and the first printed line */
+  --feed: 112px;   /* how far the paper advances on load: the blank head plus the test strip */
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-padding-top: calc(var(--printer-h) + 28px);
+  scrollbar-color: var(--ink) var(--desk);
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+}
+html:has(dialog[open]) { overflow: hidden; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--desk); }
+::-webkit-scrollbar-thumb { background: var(--ink); border: 3px solid var(--desk); border-radius: var(--r-print); }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: var(--mono);
+  font-size: var(--fs-3);
+  line-height: 1.6;
+  color: var(--ink);
+  accent-color: var(--red);
+  caret-color: var(--red);
+  background-color: var(--desk);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E"),
+    radial-gradient(90% 700px at 28% 0, color-mix(in srgb, var(--paper) 50%, transparent), transparent 70%);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none; /* a till prints one glyph per cell */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--ink); color: var(--paper); }
+
+a {
+  color: inherit;
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 0.22em;
+}
+a:hover { color: var(--red); }
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+  border-radius: var(--r-print);
+}
+
+h1, h2, h3, p, ul, dl, dd, fieldset, legend { margin: 0; padding: 0; }
+p, .plan__pitch, .tag__desc { text-wrap: pretty; }
+ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+h1, h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-h1); line-height: 1.02; letter-spacing: -0.02em; }
+h2 { font-size: var(--fs-h2); line-height: 1.08; letter-spacing: -0.015em; }
+h3 {
+  font-size: var(--fs-3);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ic {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  flex: none;
+}
+.defs { position: absolute; }
+
+.nb { white-space: nowrap; }
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 50;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--rule) solid var(--ink);
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* Dotted leader between an item and its price */
+.dots {
+  flex: 1;
+  min-width: 16px;
+  height: 0;
+  align-self: center;
+  border-bottom: 2px dotted var(--ink-faint);
+  translate: 0 0.3em;
+}
+
+/* Inverse-print button */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: 0 var(--s-5);
+  border: 0;
+  border-radius: var(--r-print);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-3);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease-out), translate 0.2s var(--ease-out);
+}
+.btn .ic { transition: translate 0.25s var(--ease-out); }
+.btn:hover { background: var(--red); color: var(--paper); }
+.btn:hover .ic { translate: 4px 0; }
+.btn:active { translate: 0 1px; }
+
+.linkbtn {
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 0.22em;
+}
+.linkbtn:hover { color: var(--red); }
+
+/* Rubber stamp: red ink, rough edges, never quite straight */
+.stamp {
+  display: inline-block;
+  padding: 5px 12px 4px;
+  border: 3px solid var(--red);
+  border-radius: 5px;
+  outline: var(--rule) solid var(--red);
+  outline-offset: 2px;
+  color: var(--red);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -8deg;
+  filter: url(#ink);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* ---------- Printer (sticky header) ---------- */
+.printer {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: min(100%, calc(var(--receipt-w) + 148px));
+  margin-inline: auto;
+}
+
+.printer__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  height: var(--printer-h);
+  padding: 0 14px 0 26px;
+  border-radius: 0 0 var(--r-housing) var(--r-housing);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow:
+    inset 0 -1px 0 var(--housing-edge),
+    0 14px 22px -12px color-mix(in srgb, var(--ink-deep) 50%, transparent);
+}
+
+.logo {
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  line-height: 1;
+  text-decoration: none;
+  padding-block: 10px;
+}
+.logo:hover { color: var(--paper); }
+
+.printer__nav {
+  display: flex;
+  gap: var(--s-1);
+  margin-right: auto;
+}
+.printer__nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: var(--fs-1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--paper) 78%, var(--ink));
+  transition: color 0.2s var(--ease-out);
+}
+.printer__nav a:hover { color: var(--paper); text-decoration: underline; }
+.printer :focus-visible { outline-color: var(--paper); }
+
+/* The till display */
+.lcd {
+  display: grid;
+  justify-items: end;
+  min-width: 132px;
+  padding: 7px 12px 6px;
+  border-radius: 6px;
+  background: var(--ink-deep);
+  box-shadow: inset 0 0 0 1px var(--housing-edge), inset 0 3px 6px color-mix(in srgb, var(--ink-deep) 60%, transparent);
+  line-height: 1.1;
+}
+.lcd__label {
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--paper) 62%, var(--ink));
+}
+.lcd__value {
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.key {
+  display: inline-block;
+  line-height: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--red);
+  color: var(--paper);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--ink-deep) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 25%, transparent);
+  transition: translate 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+}
+.key:hover { color: var(--paper); translate: 0 1px; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink-deep) 22%, transparent), inset 0 1px 0 color-mix(in srgb, var(--paper) 25%, transparent); }
+.key:active { translate: 0 2px; box-shadow: inset 0 0 0 color-mix(in srgb, var(--ink-deep) 22%, transparent); }
+
+/* The slot lip the paper feeds out from, with a serrated tear bar */
+.printer__lip {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: min(calc(100% - 28px), calc(var(--receipt-w) + 36px));
+  height: 22px;
+  translate: -50% 0;
+  background: linear-gradient(var(--ink-deep) 60%, var(--desk-deep));
+  --tooth: 4px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+
+/* ---------- Desk and receipt ---------- */
+.desk {
+  padding: 0 0 var(--s-8);
+  /* contains the feed animation's overscan and the desk tags at mid widths */
+  overflow-x: clip;
+}
+
+.receipt {
+  position: relative;
+  width: min(var(--receipt-w), calc(100% - 20px));
+  margin-inline: auto;
+}
+
+.paper {
+  position: relative;
+  padding-inline: var(--pad);
+  background-color: var(--paper);
+}
+
+.paper--main {
+  margin-top: -6px;
+  padding-top: var(--head);
+  padding-bottom: var(--s-7);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--ink) 8%, transparent), 0 22px 44px -22px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+/* shade where the paper curls out of the slot */
+.paper--main::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 16%, transparent), transparent);
+  pointer-events: none;
+}
+
+.paper--main > section,
+.paper--main > form { position: relative; }
+
+.paper--main > * + * {
+  margin-top: var(--s-8);
+  padding-top: var(--s-7);
+  border-top: var(--rule) dashed var(--ink);
+}
+
+/* ---------- Intro ---------- */
+/* the head-test strip a thermal printer runs before the first line */
+.test-strip {
+  height: 12px;
+  margin-bottom: var(--s-7);
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px) 0 0 / 22% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px) 33% 0 / 22% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px) 67% 0 / 22% 100% no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 100% 0 / 22% 100% no-repeat;
+}
+
+.intro__head { position: relative; }
+/* stamped into the gap the last line of the headline leaves */
+.intro__stamp {
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  font-size: clamp(0.8125rem, 0.45rem + 1.5vw, 1.375rem);
+  rotate: -7deg;
+}
+
+.lede {
+  margin-top: var(--s-5);
+  max-width: 58ch;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+/* The running total as an inverse-printed block, bled to both edges of the paper */
+.due {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-4);
+  margin: var(--s-6) calc(-1 * var(--pad)) 0;
+  padding: var(--s-5) var(--pad) calc(var(--s-5) + 2px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.due ::selection { background: var(--paper); color: var(--ink); }
+.due__label {
+  grid-column: 1 / -1;
+  font-size: var(--fs-2);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-ink-soft);
+}
+.due__amt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-3);
+  font-size: var(--fs-due);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.due__amt small {
+  font-size: var(--fs-4);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--on-ink-soft);
+  white-space: nowrap;
+}
+.due__for { margin-top: var(--s-2); font-weight: 500; }
+.due__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  margin-block: -11px;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.due__link .ic { rotate: 90deg; transition: translate 0.25s var(--ease-out); }
+.due__link:hover { color: var(--paper); text-decoration-color: var(--red); }
+.due__link:hover .ic { translate: 0 3px; }
+.due :focus-visible { outline-color: var(--paper); }
+
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--s-5);
+  margin-top: var(--s-5);
+  padding-block: var(--s-3);
+  border-block: var(--rule) dashed var(--ink-faint);
+  font-size: var(--fs-1);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.meta div { display: flex; gap: var(--s-2); }
+.meta dt { color: var(--ink-soft); }
+.meta dt::after { content: ":"; }
+
+/* ---------- Order: add-on tags ---------- */
+.addons { padding-top: var(--s-5); }
+.addons__how {
+  margin-top: var(--s-1);
+  font-size: var(--fs-2);
+  color: var(--ink-soft);
+  max-width: 52ch;
+}
+.addons__how--inline { display: none; }
+
+/* Desk layout: tags hang off both edges of the receipt on baker's twine */
+.tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* tags are placed against the whole sheet, not just the order form */
+.paper--main > .order { position: static; }
+
+.hang {
+  position: absolute;
+  top: var(--y);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  rotate: var(--tilt);
+  transition: rotate 0.7s var(--ease-out), translate 0.5s var(--ease-out);
+}
+.hang--r { left: calc(100% + var(--pad) - 24px); transform-origin: 8px 50%; }
+.hang--l { right: calc(100% - 24px); flex-direction: row-reverse; transform-origin: calc(100% - 8px) 50%; }
+.hang:hover { rotate: calc(var(--tilt) * -0.35); }
+.hang:has(.tag[aria-pressed="true"]) { translate: -8px 0; }
+.hang--l:has(.tag[aria-pressed="true"]) { translate: 8px 0; }
+
+.string {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 96px;
+  height: 56px;
+  overflow: visible;
+  pointer-events: none;
+}
+.hang--l .string { scale: -1 1; }
+.punch { fill: var(--desk-deep); stroke: var(--ink-faint); stroke-width: 1; }
+.twine {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1.5px 1px color-mix(in srgb, var(--ink) 28%, transparent));
+}
+.twine--twist { stroke: var(--ink); stroke-dasharray: 3.5 4.5; stroke-linecap: butt; filter: none; }
+
+.tag {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  width: 250px;
+  margin-left: -24px;
+  padding: 15px 16px 13px 46px;
+  border: 0;
+  border-radius: var(--r-tag);
+  background: var(--paper);
+  text-align: left;
+  pointer-events: auto;
+  filter: drop-shadow(0 6px 7px color-mix(in srgb, var(--ink) 20%, transparent)) drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 18%, transparent));
+  --cut: 20px;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  transition: background-color 0.2s var(--ease-out);
+}
+.hang--l .tag {
+  margin: 0 -24px 0 0;
+  padding: 15px 46px 13px 16px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+/* clip-path would eat the shadow, so the shadow lives on the wrapper */
+.hang { filter: drop-shadow(0 7px 8px color-mix(in srgb, var(--ink) 22%, transparent)) drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 20%, transparent)); }
+.tag { filter: none; }
+.tag:hover { background: color-mix(in srgb, var(--paper) 88%, var(--desk)); }
+.tag:focus-visible { outline: none; background: var(--red-wash); box-shadow: inset 0 0 0 2px var(--red); }
+
+.tag__hole {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--desk-deep);
+  box-shadow: 0 0 0 4px var(--paper-shade), inset 0 2px 2px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.hang--l .tag__hole { left: auto; right: 12px; }
+
+.tag__name {
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.tag__desc {
+  font-size: var(--fs-1);
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.tag__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: var(--rule) dashed var(--ink-faint);
+  font-size: var(--fs-1);
+}
+.tag__price { font-weight: 700; white-space: nowrap; }
+.tag__state { color: var(--ink-soft); white-space: nowrap; }
+.tag[aria-pressed="true"] .tag__state { visibility: hidden; }
+.on-inline { display: none; }
+
+.tag__mark {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  display: none;
+  padding: 2px 7px 1px;
+  border: 2px solid var(--red-deep);
+  border-radius: 4px;
+  color: var(--red-deep);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  rotate: -7deg;
+  filter: url(#ink);
+}
+.tag[aria-pressed="true"] .tag__mark { display: block; }
+.tag.is-fresh .tag__mark { animation: slam 0.3s both; }
+
+/* ---------- Order: the bill ---------- */
+.bill {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: var(--rule) dashed var(--ink);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding-block: 5px;
+}
+.line[hidden] { display: none; }
+.line small { font-size: var(--fs-1); color: var(--ink-soft); white-space: nowrap; }
+.line__item { text-transform: uppercase; letter-spacing: 0.04em; }
+.line small { text-transform: none; letter-spacing: 0; }
+.amt { white-space: nowrap; }
+.line .amt { font-weight: 500; }
+
+.void {
+  position: relative;
+  margin-left: var(--s-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-0);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--ink-soft);
+}
+.void::after { content: ""; position: absolute; inset: -14px -10px; } /* 44px touch target */
+.void:hover { color: var(--red); }
+
+.sums {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: var(--rule) dashed var(--ink-faint);
+}
+.sums__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding-block: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sums__row--discount { color: var(--red); }
+.sums__row--discount.is-off { color: var(--ink-soft); }
+.sums__row--total {
+  margin-top: var(--s-3);
+  padding-block: var(--s-3);
+  border-block: 3px double var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.sums__row--total small {
+  font-size: var(--fs-1);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.sums__row--total dt { font-size: var(--fs-4); }
+.sums__row--total .amt {
+  padding: 0 6px;
+  margin-right: -6px;
+  border-radius: var(--r-print);
+  font-size: 3.25rem;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+/* the till flashes inverse while it recalculates */
+.sums__row--total .amt.is-ticking { background: var(--ink); color: var(--paper); }
+
+.bill__note {
+  margin-top: var(--s-3);
+  font-size: var(--fs-2);
+  color: var(--ink-soft);
+}
+.bill__nudge {
+  margin-top: var(--s-2);
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 0.22em;
+  color: var(--red);
+}
+.bill__nudge[hidden] { display: none; }
+.bill__nudge:hover { color: var(--ink); }
+.bill .btn { width: 100%; margin-top: var(--s-5); }
+.bill__void {
+  display: block;
+  margin: var(--s-2) auto 0;
+  font-size: var(--fs-2);
+  color: var(--ink-soft);
+}
+
+/* ---------- Itemised list (features) ---------- */
+.section-note {
+  margin-top: var(--s-2);
+  font-size: var(--fs-2);
+  color: var(--ink-soft);
+}
+
+.specs { margin-top: var(--s-5); }
+.specs .line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding-block: 5px;
+  font-size: var(--fs-3);
+}
+.specs .line__item { letter-spacing: 0; }
+.specs .line .amt { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; white-space: nowrap; }
+.specs .line .ic { font-size: 15px; stroke-width: 2.25; vertical-align: -2px; }
+.specs .line--off .line__item { color: var(--ink-soft); }
+.specs__group {
+  padding-top: var(--s-5);
+  padding-bottom: 5px;
+  border-bottom: var(--rule) dashed var(--ink-faint);
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.specs__group:first-child { padding-top: 0; }
+
+.nil {
+  display: inline-block;
+  width: 12px;
+  height: 0;
+  border-top: var(--rule) solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+  vertical-align: 0.3em;
+}
+
+/* the key to the marks, torn off and left on the desk beside the list */
+.legend {
+  position: absolute;
+  top: 132px;
+  left: calc(100% + var(--pad) + 52px);
+  width: 190px;
+  rotate: -3deg;
+  filter: drop-shadow(0 8px 9px color-mix(in srgb, var(--ink) 20%, transparent)) drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 18%, transparent));
+}
+.legend__paper {
+  padding: 16px 18px 26px;
+  background: var(--paper);
+  font-size: var(--fs-1);
+  --tooth: 5px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+.legend__title {
+  margin-bottom: var(--s-2);
+  padding-bottom: var(--s-2);
+  border-bottom: var(--rule) dashed var(--ink-faint);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.legend li {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  padding-block: 3px;
+  color: var(--ink-soft);
+}
+.legend li > :first-child { justify-self: start; color: var(--ink); }
+.legend .ic { font-size: 15px; stroke-width: 2.25; }
+.legend .nil { width: 12px; }
+
+/* the counter pencil */
+.pencil {
+  position: absolute;
+  top: 500px;
+  right: calc(100% + var(--pad) + 22px);
+  width: 279px;
+  height: 18px;
+  overflow: visible;
+  rotate: -58deg;
+  transform-origin: 100% 50%;
+  filter: drop-shadow(0 6px 5px color-mix(in srgb, var(--ink) 30%, transparent)) drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 25%, transparent));
+  pointer-events: none;
+}
+.pencil__rubber { fill: var(--red); }
+.pencil__ferrule { fill: var(--desk-deep); }
+.pencil__crimp { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, var(--desk)); stroke-width: 1; }
+.pencil__body { fill: var(--ink); }
+.pencil__facet { fill: var(--housing-edge); }
+.pencil__wood { fill: color-mix(in srgb, var(--desk) 55%, var(--paper)); }
+.pencil__lead { fill: var(--ink); }
+.pencil__print {
+  fill: color-mix(in srgb, var(--paper) 70%, var(--ink));
+  font-family: var(--mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+/* ---------- Notices (toasts) ----------
+   .chits is the fixed stack; script.js appends .chit (.chit--ok or .chit--alert).
+   Each is a torn chit of receipt paper that feeds up from the bottom edge. */
+.chits {
+  position: fixed;
+  z-index: 40;
+  left: 24px;
+  bottom: 22px;
+  display: grid;
+  gap: 10px;
+  width: min(350px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.chit {
+  pointer-events: auto;
+  rotate: -1.5deg;
+  filter: var(--shadow-slip);
+}
+.chit:nth-child(even) { rotate: 1deg; }
+.chit__paper {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 20px 52px 22px 18px;
+  background: var(--paper);
+  --tooth: 5px;
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+          mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+}
+.chit__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.chit__title .ic {
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--r-print);
+  background: var(--ink);
+  color: var(--paper);
+  stroke-width: 2;
+}
+.chit--alert .chit__title { color: var(--red-deep); }
+.chit--alert .chit__title .ic { background: var(--red-deep); }
+.chit__text { font-size: var(--fs-2); line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.chit__action {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule);
+  text-underline-offset: 0.22em;
+}
+.chit__action:hover { color: var(--red-deep); }
+.chit__close {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-print);
+  background: none;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+.chit__close:hover { background: var(--ink); color: var(--paper); }
+.chit :focus-visible { outline-offset: 1px; }
+
+/* ---------- Confirmation dialog ----------
+   <dialog class="slipdialog"> opened with showModal() by openSlip() in script.js.
+   A void slip torn at both ends, on a flat ink backdrop. */
+.slipdialog {
+  width: min(470px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  overflow: visible;
+  filter: drop-shadow(0 26px 30px color-mix(in srgb, var(--ink-deep) 55%, transparent));
+}
+.slipdialog::backdrop { background: color-mix(in srgb, var(--ink) 68%, transparent); }
+.slipdialog__paper {
+  position: relative;
+  max-height: calc(100dvh - 24px);
+  padding: 44px 32px 40px;
+  overflow: auto;
+  background: var(--paper);
+  --tooth: 7px;
+  -webkit-mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+          mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+}
+.slipdialog h2 { font-size: 2rem; }
+.slipdialog p { margin-top: var(--s-3); color: var(--ink-soft); text-wrap: pretty; }
+.slipdialog__lines {
+  margin-top: var(--s-4);
+  padding-block: var(--s-3);
+  border-block: var(--rule) dashed var(--ink);
+}
+.slipdialog__lines li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding-block: 4px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.slipdialog__lines s {
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+}
+.slipdialog__stamp {
+  position: absolute;
+  top: 34px;
+  right: 30px;
+  font-size: 1.75rem;
+  rotate: 8deg;
+}
+.slipdialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+.slipdialog .btn { padding-inline: var(--s-3); letter-spacing: 0.06em; }
+.btn--ghost { background: none; color: var(--ink); box-shadow: inset 0 0 0 var(--rule) var(--ink); }
+.btn--ghost:hover { background: var(--ink); color: var(--paper); }
+.btn--danger { background: var(--red-deep); }
+.btn--danger:hover { background: var(--ink); }
+
+/* ---------- Tear-off coupon ---------- */
+.tail { filter: drop-shadow(0 16px 18px color-mix(in srgb, var(--ink) 22%, transparent)) drop-shadow(0 2px 2px color-mix(in srgb, var(--ink) 8%, transparent)); }
+
+.perf {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: 34px;
+  padding-inline: 22px;
+  background:
+    linear-gradient(90deg, var(--ink) 50%, transparent 0) 0 50% / 12px var(--rule) repeat-x,
+    var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--fs-0);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  -webkit-mask:
+    radial-gradient(8px at 0 50%, #0000 97%, #000),
+    radial-gradient(8px at 100% 50%, #0000 97%, #000);
+  -webkit-mask-composite: source-in;
+          mask:
+    radial-gradient(8px at 0 50%, #0000 97%, #000),
+    radial-gradient(8px at 100% 50%, #0000 97%, #000);
+          mask-composite: intersect;
+}
+.perf .ic { font-size: 18px; color: var(--ink); background: var(--paper); box-shadow: 0 0 0 6px var(--paper); }
+.perf > span { padding-inline: 8px; background: var(--paper); white-space: nowrap; }
+
+.paper--coupon {
+  padding-top: var(--s-7);
+  padding-bottom: calc(var(--s-7) + 10px);
+  --tooth: 8px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tooth)) 100%;
+}
+
+/* ---------- Barcode footer ---------- */
+.foot {
+  margin-top: var(--s-7);
+  padding-top: var(--s-6);
+  border-top: var(--rule) dashed var(--ink);
+  text-align: center;
+}
+.barcode {
+  display: block;
+  width: 100%;
+  height: 64px;
+  fill: var(--ink);
+  shape-rendering: crispEdges;
+}
+.foot__code {
+  margin-top: var(--s-2);
+  font-size: var(--fs-2);
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+}
+.foot__copy { font-size: var(--fs-2); color: var(--ink-soft); }
+.foot__thanks {
+  margin-top: var(--s-5);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.foot__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--s-5);
+  margin-top: var(--s-3);
+  font-size: var(--fs-2);
+}
+.foot__nav a { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.foot__legal {
+  text-wrap: balance;
+  margin-top: var(--s-2);
+  font-size: var(--fs-1);
+  color: var(--ink-soft);
+}
+
+/* ---------- Motion ---------- */
+@keyframes slam {
+  0%   { opacity: 0; scale: 2.5; }
+  55%  { opacity: 1; scale: 0.93; }
+  75%  { scale: 1.04; }
+  100% { opacity: 1; scale: 1; }
+}
+/* Two bursts with a breath between them, then the short settle a till makes before the cut. */
+@keyframes feed {
+  0%   { transform: translateY(calc(-1 * var(--feed))); animation-timing-function: steps(6, end); }
+  30%  { transform: translateY(calc(-0.58 * var(--feed))); animation-timing-function: steps(1, end); }
+  40%  { transform: translateY(calc(-0.58 * var(--feed))); animation-timing-function: steps(8, end); }
+  78%  { transform: translateY(-5px); animation-timing-function: steps(1, end); }
+  92%  { transform: translateY(-5px); animation-timing-function: steps(2, end); }
+  100% { transform: translateY(0); }
+}
+@keyframes swing {
+  from { rotate: calc(var(--tilt) * 2.2); }
+  to   { rotate: var(--tilt); }
+}
+@keyframes jolt {
+  0%   { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+@keyframes print-line {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes print-down {
+  from { clip-path: inset(0 -20px 100% -20px); }
+  to   { clip-path: inset(0 -20px -40px -20px); }
+}
+@keyframes chit-in {
+  from { translate: 0 calc(100% + 40px); }
+  to   { translate: 0 0; }
+}
+@keyframes chit-out {
+  to { translate: 0 24px; opacity: 0; }
+}
+@keyframes slip-in {
+  from { translate: 0 -56px; opacity: 0; }
+  20%  { opacity: 1; }
+  to   { translate: 0 0; opacity: 1; }
+}
+@keyframes slip-out {
+  to { translate: 0 -28px; opacity: 0; }
+}
+@keyframes veil {
+  from { opacity: 0; }
+}
+@keyframes feed-dots {
+  0%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  /* Signature: the receipt advances out of the slot in small printer steps and is home
+     inside a second. Only blank paper and the head-test strip start behind the tear bar,
+     so the headline and everything under it are readable in every frame. */
+  .receipt { animation: feed 0.85s 0.02s backwards; }
+
+  .intro__stamp { animation: slam 0.34s 0.95s both; }
+
+  /* the kit moves the way the till does: in short printer steps */
+  .select__pop { animation: print-down 0.22s steps(5, end); }
+  .select--up .select__pop { animation: none; }
+  .chit { animation: chit-in 0.34s steps(7, end); }
+  .chit.is-leaving { animation: chit-out 0.18s var(--ease-out) forwards; }
+  .slipdialog[open] { animation: slip-in 0.3s steps(7, end); }
+  .slipdialog[open]::backdrop { animation: veil 0.25s var(--ease-out); }
+  .slipdialog[open] .slipdialog__stamp { animation: slam 0.34s 0.3s both; }
+  .slipdialog.is-closing { animation: slip-out 0.17s var(--ease-out) forwards; }
+  .slipdialog.is-closing::backdrop { opacity: 0; transition: opacity 0.17s var(--ease-out); }
+
+  .roll.is-jolt { animation: jolt 0.18s steps(3, end); }
+  .line.is-printing { animation: print-line 0.42s steps(14, end); }
+  .tag.is-fresh { animation: tag-pull 0.4s var(--ease-out); }
+  @keyframes tag-pull {
+    0% { translate: 0 0; }
+    35% { translate: 14px 0; }
+    100% { translate: 0 0; }
+  }
+  .hang--r .tag.is-fresh { animation-name: tag-pull-r; }
+  @keyframes tag-pull-r {
+    0% { translate: 0 0; }
+    35% { translate: -14px 0; }
+    100% { translate: 0 0; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* the tags are tied to the paper, so they swing a little as it lands */
+@media (min-width: 1360px) and (prefers-reduced-motion: no-preference) {
+  .hang { animation: swing 0.7s var(--ease-out) 0.05s backwards; }
+}
+
+/* ---------- Inline tags: no room on the desk ---------- */
+@media (max-width: 1359px) {
+  .addons__how--desk, .on-desk { display: none; }
+  .on-inline { display: inline; }
+  .addons__how--inline { display: block; }
+
+  .tags {
+    position: static;
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+    pointer-events: auto;
+  }
+  .hang, .hang--l {
+    position: static;
+    display: block;
+    rotate: none;
+    translate: none !important;
+    filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--ink) 16%, transparent));
+  }
+  .hang:hover { rotate: none; }
+  .string { display: none; }
+
+  .tag, .hang--l .tag {
+    width: 100%;
+    margin: 0;
+    padding: 14px 16px 12px 48px;
+    grid-template-columns: 1fr auto;
+    column-gap: var(--s-4);
+    background: var(--paper-shade);
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+    animation: none !important;
+  }
+  .tag:hover { background: color-mix(in srgb, var(--paper-shade) 70%, var(--desk)); }
+  .tag__hole, .hang--l .tag__hole {
+    left: 14px;
+    right: auto;
+    background: var(--paper);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--desk) 80%, var(--paper)), inset 0 2px 2px color-mix(in srgb, var(--ink) 25%, transparent);
+  }
+  .tag__name { grid-column: 1; }
+  .tag__desc { grid-column: 1; }
+  .tag__foot {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 92px;
+  }
+  .tag__mark { right: 14px; bottom: 10px; }
+
+  .pencil { display: none; }
+  .legend {
+    position: static;
+    width: auto;
+    margin-top: var(--s-4);
+    rotate: none;
+    filter: none;
+  }
+  .legend__paper {
+    padding: 0;
+    background: none;
+    -webkit-mask: none;
+            mask: none;
+  }
+  .legend__title { display: none; }
+  .legend ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); }
+  .legend li { display: flex; gap: var(--s-2); padding: 0; }
+
+  .slip {
+    position: static;
+    width: auto;
+    margin-top: var(--s-5);
+    rotate: none;
+    filter: none;
+  }
+  .slip__paper {
+    padding: var(--s-4);
+    -webkit-mask: none;
+            mask: none;
+    background: var(--paper-shade);
+    border-radius: var(--r-print);
+    font-size: var(--fs-2);
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 700px) {
+  :root {
+    --pad: 20px;
+    --printer-h: 60px;
+    --head: 62px;
+    --feed: 92px;
+    --s-8: 52px;
+    --s-7: 36px;
+  }
+
+  .printer__body {
+    gap: var(--s-3);
+    padding: 0 8px 0 16px;
+    border-radius: 0;
+  }
+  .printer__nav { display: none; }
+  .logo { margin-right: auto; font-size: 1.5rem; }
+  .lcd { min-width: 0; padding: 6px 10px 5px; }
+  .lcd__value { font-size: 1rem; }
+  .key { padding: 0 12px; }
+  .key__long { display: none; }
+  .printer__lip { width: calc(100% - 8px); }
+
+  .meta { grid-template-columns: 1fr; }
+  .lede { font-size: var(--fs-3); }
+  .intro__stamp { right: -4px; bottom: 4px; padding: 4px 8px 3px; border-width: 2.5px; }
+  .due { grid-template-columns: 1fr; padding-block: var(--s-4) var(--s-5); }
+  .due__link { margin-block: 0 -11px; }
+
+  .pick .select { width: 100%; }
+  .plan__name, .plan__price { font-size: var(--fs-4); }
+  .plan__box { margin-top: 3px; }
+
+  .chits { left: 12px; bottom: 12px; }
+  .chit, .chit:nth-child(even) { rotate: none; }
+  .slipdialog__paper { padding: 38px 20px 32px; }
+  .slipdialog h2 { font-size: 1.625rem; }
+  .slipdialog__stamp { top: 26px; right: 16px; font-size: 1.25rem; }
+  .slipdialog__actions { grid-template-columns: 1fr; }
+
+  .billing__switch { width: 100%; }
+  .billing__switch label { flex: 1; }
+  .billing__switch span { justify-content: center; padding: 0 var(--s-2); }
+
+  .plan { column-gap: var(--s-3); }
+  .plan .stamp { font-size: 0.8125rem; right: -4px; bottom: 26px; padding: 4px 8px 3px; border-width: 2.5px; }
+  .plan__spec { font-size: var(--fs-1); }
+
+  .btn { padding-inline: var(--s-3); gap: var(--s-2); font-size: var(--fs-2); letter-spacing: 0.05em; }
+
+  .line__item { flex: 0 1 auto; }
+  .line small { display: block; }
+  .sums__row--total .amt { font-size: 2.25rem; }
+
+  .items { font-size: var(--fs-1); }
+  .items td, .items thead th:not(:first-child) { width: 58px; }
+  .items thead th { letter-spacing: 0.02em; }
+  .items thead th:not(:first-child), .items tbody td, .items tfoot td { padding-right: 5px; padding-left: 9px; }
+
+  .legend { font-size: var(--fs-0); }
+  .legend__paper { font-size: inherit; }
+  .legend ul { flex-wrap: nowrap; justify-content: space-between; gap: var(--s-2); }
+  .legend li { gap: 5px; white-space: nowrap; }
+  .legend .ic { font-size: 13px; }
+  .legend .nil { width: 9px; }
+
+  .faq__a { padding-right: 0; }
+
+  .perf { padding-inline: 18px; }
+  .perf__long { display: none; }
+
+  .trial__order { grid-template-columns: 1fr; }
+  .trial__total { margin-top: var(--s-1); font-size: 1.5rem; }
+  .trial__done { padding-bottom: 56px; }
+  .stamp--done { font-size: 1rem; right: 0; bottom: 6px; }
+  .foot__code { letter-spacing: 0.2em; text-indent: 0.2em; }
+}
+
+@media (max-width: 380px) {
+  .lcd__label { display: none; }
+  .tag__foot { min-width: 80px; }
+}
+
+@media (max-width: 349px) {
+  .legend ul { flex-wrap: wrap; justify-content: flex-start; gap: var(--s-1) var(--s-4); }
+}
+
+/* =====================================================================
+   Seentrx invoice layer.
+   Everything below adapts the Tally kit to a printed invoice: brand
+   lockup, the three fields, the scope blocks, terms, signature and the
+   A4 print sheet. Same four tokens, same paper, same printer.
+   ===================================================================== */
+
+:root {
+  --ink: #101010;
+  --red: #e0000f;
+  --paper: #fdfcf8;
+  --desk: #d9d5cc;
+  --num: "Azeret Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html[lang="ar"] {
+  --serif: "Cairo", "Young Serif", system-ui, sans-serif;
+  --mono: "IBM Plex Sans Arabic", "Azeret Mono", system-ui, sans-serif;
+}
+
+html[lang="ar"] body {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+html[lang="ar"] h1 { font-weight: 900; line-height: 1.15; letter-spacing: 0; }
+html[lang="ar"] h2 { font-weight: 900; line-height: 1.25; letter-spacing: 0; }
+html[lang="en"] h1 { letter-spacing: -0.02em; }
+
+/* every figure prints in the till's own face, in either language */
+.lcd__value, .due__amt, .amt, .span__num, .foot__code, .brandrow__no,
+.fill--price, .fill--domain, .items td, .meta dd, time { font-family: var(--num); }
+
+/* ---------- Printer header ---------- */
+.logo { display: flex; align-items: center; padding-block: 8px; }
+.logo__word { display: block; height: 30px; width: auto; }
+
+.lang {
+  min-height: 36px;
+  min-width: 40px;
+  padding: 0 8px;
+  border: var(--rule) solid color-mix(in srgb, var(--paper) 40%, var(--ink));
+  border-radius: var(--r-print);
+  background: none;
+  color: color-mix(in srgb, var(--paper) 86%, var(--ink));
+  font-family: var(--num);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+.lang:hover { color: var(--paper); border-color: var(--paper); }
+
+.key { display: inline-flex; align-items: center; gap: 8px; border: 0; }
+.key .ic { font-size: 15px; }
+
+/* ---------- Intro: brand lockup, headline, the three fields ---------- */
+.brandrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+  padding-bottom: var(--s-4);
+  border-bottom: var(--rule) solid var(--ink);
+}
+.brandmark { display: flex; align-items: center; gap: 10px; }
+.brandmark__mark { display: block; height: 34px; width: auto; }
+.brandmark__word { display: block; height: 26px; width: auto; }
+
+.brandrow__doc {
+  display: grid;
+  gap: 2px;
+  text-align: end;
+  font-size: var(--fs-1);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.brandrow__kind { font-weight: 700; color: var(--ink-soft); }
+.brandrow__no { font-size: var(--fs-2); letter-spacing: 0.1em; }
+
+.intro__stamp {
+  inset-inline: auto 2px;
+  bottom: 6px;
+  font-size: clamp(0.8125rem, 0.45rem + 1.5vw, 1.375rem);
+}
+
+/* The invoice's address block: client and domain, typed straight onto the sheet */
+.billto {
+  margin-top: var(--s-6);
+  padding-block: var(--s-3);
+  border-block: var(--rule) dashed var(--ink-faint);
+}
+.billto__row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--s-3);
+  padding-block: 4px;
+}
+.billto__label {
+  font-size: var(--fs-1);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* A field that reads as print until you touch it */
+.fill {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 0 3px;
+  border: 0;
+  border-bottom: var(--rule) dashed transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  transition: border-color 0.18s var(--ease-out), background-color 0.18s var(--ease-out);
+}
+.fill::placeholder { color: color-mix(in srgb, var(--ink) 34%, var(--paper)); }
+.fill:hover { border-bottom-color: var(--ink-faint); }
+.fill:focus {
+  outline: none;
+  border-bottom-color: var(--red);
+  background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+.fill--client {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.fill--domain { font-size: 1rem; letter-spacing: 0.01em; }
+
+.hint {
+  margin-top: var(--s-4);
+  font-size: var(--fs-1);
+  color: var(--ink-soft);
+}
+
+/* The price, printed at poster size and editable in place */
+.fill--price {
+  width: 4ch;
+  padding: 0;
+  border-bottom-width: 0;
+  font-size: var(--fs-due);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--paper);
+  background: none;
+}
+.fill--price::placeholder { color: color-mix(in srgb, var(--paper) 45%, var(--ink)); }
+.fill--price:hover { border-bottom-color: color-mix(in srgb, var(--paper) 50%, transparent); }
+.fill--price:focus {
+  background: color-mix(in srgb, var(--paper) 12%, transparent);
+  border-bottom-color: var(--paper);
+  color: var(--paper);
+}
+.due__amt { align-items: center; }
+.due__amt .cur { margin-bottom: 0.06em; }
+
+/* ---------- Scope ---------- */
+.span {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--s-5);
+  border-block: var(--rule) solid var(--ink);
+}
+.span__cell {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-4) var(--s-3);
+  text-align: center;
+}
+.span__cell + .span__cell { border-inline-start: var(--rule) dashed var(--ink-faint); }
+.span__num { font-size: clamp(2rem, 1.2rem + 2.4vw, 2.75rem); font-weight: 700; line-height: 1; }
+.span__unit {
+  font-size: var(--fs-1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.included {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--s-5);
+  margin-top: var(--s-5);
+}
+.included li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--s-2);
+  align-items: start;
+  padding-block: 4px;
+  font-size: var(--fs-3);
+}
+.included .ic { font-size: 15px; margin-top: 0.35em; stroke-width: 2.25; color: var(--ink); }
+
+/* the feature tags are printed slips, not buttons */
+.tag { pointer-events: none; }
+.tag:hover { background: var(--paper); }
+.tag__price { font-weight: 700; }
+.tag__state { color: var(--ink-soft); }
+.tag__desc { color: var(--ink-soft); }
+
+/* ---------- Features table ---------- */
+.items td:last-child,
+.items thead th:last-child {
+  width: 44%;
+  white-space: normal;
+  text-align: end;
+}
+.items th { text-align: start; }
+.items td { text-align: end; color: var(--ink); }
+.items td .ic { color: var(--ink); }
+.items tbody tr > * { padding-inline: 0 8px; }
+
+/* ---------- Terms: printed open, never folded ---------- */
+.terms { display: grid; gap: var(--s-4); }
+.term {
+  padding-block: var(--s-3) var(--s-4);
+  border-bottom: var(--rule) dashed var(--ink-faint);
+}
+.term:last-child { border-bottom: 0; padding-bottom: 0; }
+.term h3 { margin-bottom: var(--s-2); }
+.term p { max-width: 62ch; color: var(--ink-soft); font-size: var(--fs-3); }
+.term--hard {
+  padding: var(--s-4);
+  border: var(--rule) solid var(--red);
+  border-radius: var(--r-print);
+  background: var(--red-wash);
+}
+.term--hard p { color: var(--ink); font-weight: 500; }
+
+/* ---------- Signature and contact ---------- */
+.sign h2 { margin-bottom: var(--s-5); }
+.sign__grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--s-5);
+}
+.sign__cell { display: grid; gap: 2px; }
+.sign__label {
+  font-size: var(--fs-1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.sign__value { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.4; }
+.sign__rule { margin-top: 12px; border-top: var(--rule) solid var(--ink); }
+
+.sign__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: var(--s-5);
+  font-size: var(--fs-2);
+  color: var(--ink-soft);
+}
+.sign__contact a { color: var(--ink); }
+.sign__dot { color: var(--ink-faint); }
+.sign__slogan { display: block; height: 26px; width: auto; margin-top: var(--s-5); }
+
+.foot__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--s-5);
+}
+.foot__actions .linkbtn { font-size: var(--fs-2); color: var(--ink-soft); }
+
+/* ---------- Phone ---------- */
+@media (max-width: 700px) {
+  html[lang="ar"] body { font-size: 0.875rem; }
+  .logo__word { height: 24px; }
+  .printer__body { gap: var(--s-2); padding-inline: 10px 8px; }
+  .lang { min-width: 34px; min-height: 32px; font-size: 0.625rem; }
+  .lcd { min-width: 0; padding: 5px 8px; }
+  .lcd__label { font-size: 0.5625rem; }
+  .lcd__value { font-size: 0.875rem; }
+  .key { padding: 0 10px; font-size: var(--fs-0); letter-spacing: 0.04em; }
+
+  .brandrow { margin-bottom: var(--s-5); }
+  .brandmark__mark { height: 28px; }
+  .brandmark__word { height: 21px; }
+  .fill--client { font-size: 1.25rem; }
+  .billto__row { grid-template-columns: 64px minmax(0, 1fr); }
+  .span__cell { padding: var(--s-3) var(--s-2); }
+  .included { grid-template-columns: 1fr; }
+  .sign__grid { grid-template-columns: 1fr; gap: var(--s-4); }
+  .term--hard { padding: var(--s-3); }
+}
+
+@media (max-width: 380px) {
+  .logo__word { height: 20px; }
+  .key span { display: none; }
+  .key { min-width: 44px; justify-content: center; }
+}
+
+/* ---------- Right-to-left / left-to-right ---------- */
+[dir="rtl"] .hang--r {
+  left: auto;
+  right: calc(100% + var(--pad) - 24px);
+  flex-direction: row-reverse;
+}
+[dir="rtl"] .hang--r .string { scale: -1 1; }
+[dir="rtl"] .hang--r .tag {
+  margin: 0 -24px 0 0;
+  padding: 15px 46px 13px 16px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+}
+[dir="rtl"] .hang--r .tag__hole { left: auto; right: 12px; }
+[dir="rtl"] .legend { left: auto; right: calc(100% + var(--pad) + 52px); rotate: 3deg; }
+[dir="rtl"] .pencil { right: auto; left: calc(100% + var(--pad) + 22px); rotate: 58deg; transform-origin: 0 50%; }
+[dir="rtl"] .printer__nav { margin-right: 0; margin-left: auto; }
+[dir="rtl"] .key .ic { scale: -1 1; }
+[dir="ltr"] .due__link .ic { rotate: 90deg; }
+
+@media (max-width: 1359px) {
+  [dir="rtl"] .hang--r .tag {
+    margin: 0;
+    padding: 14px 48px 12px 16px;
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  }
+  [dir="rtl"] .hang--r .tag__hole { right: 14px; }
+}
+
+/* =====================================================================
+   Print: an A4 invoice, no site chrome, field values included.
+   ===================================================================== */
+@media print {
+  @page { size: A4; margin: 11mm 10mm 12mm; }
+
+  html, body {
+    background: #fff !important;
+    overflow: visible !important;
+    font-size: 9.5pt;
+    line-height: 1.55;
+  }
+  html[lang="ar"] body { font-size: 9.5pt; line-height: 1.7; }
+
+  .skip, .printer, .chits, .slipdialog, .perf, .tags, .legend, .hint,
+  .lang, .foot__actions, .addons, .test-strip { display: none !important; }
+
+  .desk { padding: 0 !important; overflow: visible !important; }
+  .receipt { width: auto !important; animation: none !important; }
+  .roll { transform: none !important; }
+  .paper {
+    background: #fff !important;
+    padding-inline: 0 !important;
+    box-shadow: none !important;
+  }
+  .paper--main { margin: 0 !important; padding: 0 !important; }
+  .paper--main::before { display: none !important; }
+  .paper--main > * + * { margin-top: 10pt !important; padding-top: 6pt !important; }
+  .paper--coupon {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+  }
+  .tail {
+    filter: none !important;
+    margin-top: 12pt !important;
+    padding-top: 0 !important;
+    border-top: var(--rule) dashed var(--ink) !important;
+  }
+
+  .due, .span, .term--hard, .barcode, .brandmark img, .logo__word, .sign__slogan {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .due { margin-inline: 0 !important; padding: 7pt 12pt !important; }
+  .fill { border-bottom: 0 !important; background: none !important; }
+  .fill--price { color: var(--paper) !important; }
+  .stamp { filter: none !important; mix-blend-mode: normal !important; }
+  .intro__stamp { animation: none !important; }
+
+  h1 { font-size: 30pt !important; }
+  h2 { font-size: 15pt !important; }
+  .brandrow { margin-bottom: 10pt !important; padding-bottom: 6pt !important; }
+  .intro__head { margin-top: 2pt; }
+  .lede { margin-top: 6pt !important; font-size: 9.5pt; }
+  .billto { margin-top: 8pt !important; padding-block: 5pt !important; }
+  .fill--client { font-size: 14pt; }
+  .due { margin-top: 10pt !important; }
+  .fill--price { font-size: 34pt; }
+  .due__label { font-size: 8pt; }
+  .due__for { font-size: 9pt; }
+  .meta { margin-top: 8pt !important; padding-block: 5pt !important; font-size: 8pt; }
+  .span { margin-top: 8pt !important; }
+  .span__num { font-size: 18pt; }
+  .included { margin-top: 8pt !important; gap: 0 14pt; }
+  .included li { padding-block: 1.5pt; font-size: 9pt; }
+  .specs { margin-top: 7pt !important; }
+  .specs .line { padding-block: 2pt !important; font-size: 9pt; }
+  .specs__group { padding-top: 7pt !important; padding-bottom: 2pt !important; }
+  .terms { gap: 4pt; }
+  .term { padding-block: 3.5pt 4.5pt; }
+  .term h3 { font-size: 8.5pt; }
+  .term p { font-size: 9pt; }
+  .sign__value { font-size: 12pt; }
+  .sign__contact { margin-top: 8pt !important; font-size: 8.5pt; }
+  .sign__slogan { height: 18px; margin-top: 8pt !important; }
+  .foot { margin-top: 7pt !important; padding-top: 6pt !important; }
+  .barcode { height: 42px; }
+  .foot__thanks { margin-top: 8pt !important; }
+
+  a { color: inherit !important; text-decoration: none !important; }
+
+  section, .sign, .foot { break-inside: auto; }
+  .term, .sign__grid, .foot, .items tr, .span, .due, .billto { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; }
+}
+
+/* the currency mark on the amount: tap to switch EGP / USD / SAR */
+.cur {
+  padding: 0 2px 3px;
+  border: 0;
+  border-bottom: var(--rule) dashed color-mix(in srgb, var(--paper) 45%, transparent);
+  background: none;
+  color: var(--on-ink-soft);
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+}
+.cur:hover { color: var(--paper); border-bottom-color: var(--paper); }
+.cur:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+@media print { .cur { border-bottom: 0; color: var(--paper) !important; } }
+
+html[lang="ar"] .legend__paper,
+html[lang="ar"] .tag__desc,
+html[lang="ar"] .tag__name { font-size: 0.8125rem; }
+html[lang="ar"] .tag__foot { font-size: 0.75rem; }
+
+/* the tear-off tail is part of the same sheet: it runs edge to edge */
+.paper--main > .tail { margin-inline: calc(-1 * var(--pad)); }
+.paper--main > .tail .paper--coupon { padding-inline: var(--pad); }
+@media print {
+  .paper--main > .tail { margin-inline: 0 !important; }
+  .paper--main > .tail .paper--coupon { padding-inline: 0 !important; }
+}
+
+/* the domain sits next to its label, not adrift at the far edge */
+.fill--domain { text-align: start; }
+
+/* the header never crowds: drop the section links before they wrap */
+@media (max-width: 900px) {
+  .printer__nav { display: none; }
+  .logo { margin-inline-end: auto; }
+}
+.lcd__value { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .fill--price { font-size: clamp(2.375rem, 12.5vw, 3.25rem); }
+  .due__amt { gap: 0 var(--s-2); }
+}
