@@ -323,6 +323,11 @@ button { cursor: pointer; }
 .terms { display: grid; gap: 12px; }
 .term p { font-size: 0.78125rem; line-height: 1.7; color: #3a3733; }
 
+.total__save { margin: 2px 0 0; font-size: 0.72rem; color: #6b6660; display: flex; align-items: baseline; justify-content: center; gap: 7px; flex-wrap: wrap; }
+.total__save s { font-family: var(--mono); font-size: 0.86rem; color: #8d8880; }
+.total__save b { color: var(--red); font-weight: 600; }
+.total__save i { font-style: normal; color: var(--red); }
+
 /* الجمعية */
 .charity { text-align: center; }
 .charity__logo { width: 132px; height: auto; display: block; margin: 0 auto 9px; }
@@ -435,7 +440,7 @@ button { cursor: pointer; }
     max-width: 150mm;
     margin: 0 auto;
     filter: none;
-    zoom: 0.84;
+    zoom: 0.82;
     --tear: 0px;
   }
   .receipt { font-size: 9pt; }
