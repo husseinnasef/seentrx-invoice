@@ -299,7 +299,7 @@
   };
 
   /* ---------- الحالة ---------- */
-  const defaults = { client: '', domain: '', price: 0, currency: 'EGP', service: '', site: '', date: '', no: 1 };
+  const defaults = { client: '', domain: '', price: 0, discount: '', currency: 'EGP', service: '', site: '', date: '', no: 1 };
   const load = () => {
     try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}') }; }
     catch { return { ...defaults }; }
@@ -315,6 +315,10 @@
     domain: $('[data-out="domain"]'),
     price: $('[data-out="price"]'),
     cur: $('[data-out="cur"]'),
+    save: $('[data-out="save"]'),
+    before: $('[data-out="before"]'),
+    saving: $('[data-out="saving"]'),
+    pct: $('[data-out="pct"]'),
     service: $('[data-out="service"]'),
     site: $('[data-out="site"]'),
     features: $('[data-out="features"]'),
@@ -324,6 +328,7 @@
     inClient: $('[data-field="client"]'),
     inDomain: $('[data-field="domain"]'),
     inPrice: $('[data-field="price"]'),
+    inDiscount: $('[data-field="discount"]'),
     inService: $('[data-field="service"]'),
     inSite: $('[data-field="site"]'),
     inDate: $('[data-field="date"]'),
@@ -340,6 +345,28 @@
     els.domain.style.color = domain ? '' : '#a9a6a0';
     els.price.textContent = fmtNum(state.price);
     els.cur.textContent = CURRENCIES[state.currency];
+
+    const price = Number(state.price) || 0;
+    const rawDiscount = String(state.discount || '').trim();
+    let before = 0, saved = 0, pctTxt = '';
+    if (rawDiscount && price > 0) {
+      if (rawDiscount.includes('%')) {
+        const p = Math.min(95, Math.max(0, parseFloat(rawDiscount.replace(/[^\d.]/g, '')) || 0));
+        if (p > 0) { before = Math.round(price / (1 - p / 100)); saved = before - price; pctTxt = '(' + p + '%)'; }
+      } else {
+        const amt = Number(rawDiscount.replace(/[^\d]/g, '')) || 0;
+        if (amt > 0) { saved = amt; before = price + amt; }
+      }
+    }
+    if (els.save) {
+      const on = saved > 0 && before > price;
+      els.save.hidden = !on;
+      if (on) {
+        els.before.textContent = fmtNum(before);
+        els.saving.textContent = fmtNum(saved) + ' ' + CURRENCIES[state.currency];
+        els.pct.textContent = pctTxt;
+      }
+    }
 
     const typed = state.service.trim();
     const svc = matchService(typed);
@@ -394,6 +421,7 @@
     state.client.trim(),
     state.domain.trim().toLowerCase(),
     state.price,
+    state.discount,
     state.currency,
     state.service.trim(),
   ].join('|'));
@@ -578,6 +606,7 @@
   bind(els.inClient, 'client');
   bind(els.inDomain, 'domain');
   bind(els.inPrice, 'price', (v) => Number(v.replace(/[^\d]/g, '').slice(0, 12) || 0));
+  bind(els.inDiscount, 'discount', (v) => v.replace(/[^\d.%]/g, '').slice(0, 8));
   bind(els.inService, 'service');
   bind(els.inDate, 'date');
   bind(els.inSite, 'site');
@@ -589,6 +618,7 @@
 
   els.inPrice.addEventListener('blur', () => {
     els.inPrice.value = state.price ? fmtNum(state.price) : '';
+    if (els.inDiscount) els.inDiscount.value = state.discount || '';
   });
   els.inPrice.addEventListener('focus', () => {
     els.inPrice.value = state.price ? String(state.price) : '';
@@ -636,6 +666,7 @@
     els.inClient.value = state.client;
     els.inDomain.value = state.domain;
     els.inPrice.value = state.price ? fmtNum(state.price) : '';
+    if (els.inDiscount) els.inDiscount.value = state.discount || '';
     els.inService.value = state.service;
   };
 
