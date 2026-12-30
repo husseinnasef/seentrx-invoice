@@ -432,13 +432,12 @@ button { cursor: pointer; }
   .stage { padding: 0; display: block; }
 
   .sheet {
-    max-width: 112mm;
+    max-width: 150mm;
     margin: 0 auto;
     filter: none;
     zoom: 0.84;
     --tear: 0px;
   }
-  .dash { margin: 7px 0; }
   .receipt { font-size: 9pt; }
   .total__fig b { font-size: 2.1rem; }
   .svc__site {
@@ -451,9 +450,10 @@ button { cursor: pointer; }
 .svc__name { font-size: 1.15rem; }
   .term p, .charity p, .promo__list, .offer p { font-size: 0.72rem; line-height: 1.6; }
   .feats li { font-size: 0.66rem; line-height: 1.5; }
-  .terms { gap: 7px; }
+  .terms { gap: 6px; }
+  .dash { margin: 4px 0; }
   .rhead__word { width: 104px; }
-  .charity__logo { width: 118px; margin-bottom: 6px; }
+  .charity__logo { width: 104px; margin-bottom: 5px; }
   .sheet::before,
   .sheet::after {
     background: none;
@@ -462,7 +462,7 @@ button { cursor: pointer; }
   }
   .sheet::after { transform: none; bottom: 0; }
 
-  .receipt { padding: 4mm 5mm 3mm; }
+  .receipt { padding: 3.4mm 5mm 2.4mm; }
   .term, .charity, .rfoot, .promo { break-inside: avoid; }
   .charity__logo { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .rfoot__stamp, .rfoot__qr img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
