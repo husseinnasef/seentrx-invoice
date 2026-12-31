@@ -103,7 +103,16 @@
     </aside>
 
     <main class="stage">
-      <article class="sheet" id="sheet">
+
+      <div class="printer" aria-hidden="true">
+        <div class="printer__body">
+          <span class="printer__brand">Seentrx</span>
+          <span class="printer__display"><b data-out="priceTop">0</b><i data-out="curTop">ج.م</i></span>
+        </div>
+        <div class="printer__lip"></div>
+      </div>
+
+      <article class="paper" id="sheet">
         <div class="receipt">
           <div class="watermark" aria-hidden="true"></div>
 
@@ -115,43 +124,41 @@
             <p class="rhead__tag">استوديو للتصميم والتطوير — الإسكندرية</p>
           </header>
 
-          <div class="dash"></div>
+          <p class="kind">فاتورة</p>
 
-          <div class="meta">
-            <span class="meta__kind">فاتورة</span>
-            <b class="meta__no" data-out="no">SNX-2026-0001</b>
-            <time class="meta__date" data-out="date">30 ديسمبر 2026</time>
+          <div class="till">
+            <p class="till__line"><span>رقم الفاتورة</span><i></i><b data-out="no" dir="ltr">SNX-2026-0001</b></p>
+            <p class="till__line"><span>التاريخ</span><i></i><b data-out="date">—</b></p>
+            <p class="till__line"><span>إلى</span><i></i><b data-out="client">اسم العميل</b></p>
+            <p class="till__line"><span>الموقع</span><i></i><b data-out="domain" dir="ltr">example.com</b></p>
           </div>
 
-          <div class="dash"></div>
+          <div class="perf"></div>
 
-          <div class="rows">
-            <div class="row"><span>إلى</span><b data-out="client">اسم العميل</b></div>
-            <div class="row"><span>الموقع</span><b data-out="domain">example.com</b></div>
-          </div>
-
-          <div class="dash"></div>
-
-          <div class="total">
-            <span class="total__label">المبلغ المدفوع</span>
-            <p class="total__fig"><b data-out="price">0</b><i data-out="cur">ج.م</i></p>
-            <p class="total__save" data-out="save" hidden>
-              <s data-out="before">0</s>
-              <span>خُصم <b data-out="saving">0</b> <i data-out="pct"></i> — وفّرها العميل.</span>
+          <section class="items">
+            <p class="items__head"><span>البيان</span><i></i><span>القيمة</span></p>
+            <p class="item">
+              <span class="item__name" data-out="service">تصميم وتطوير موقع</span>
+              <i class="leader"></i>
+              <b class="item__price"><span data-out="price">0</span> <em data-out="cur">ج.م</em></b>
             </p>
-            <span class="total__note" data-out="amount-note">سُدِّد المبلغ بالكامل.</span>
-          </div>
-
-          <div class="dash"></div>
-
-          <section class="svc">
-            <h2 class="lab">نطاق العمل المنفَّذ</h2>
-            <p class="svc__name" data-out="service">تصميم وتطوير موقع</p>
-            <p class="svc__site" data-out="site" hidden></p>
+            <p class="item__sub" data-out="site" hidden></p>
             <ul class="feats" data-out="features"></ul>
           </section>
 
-          <div class="dash"></div>
+          <div class="perf"></div>
+
+          <section class="sum">
+            <div class="sum__disc" data-out="save" hidden>
+              <p class="sum__line"><span>الإجمالي قبل الخصم</span><s data-out="before">0</s><em data-out="cur3">ج.م</em></p>
+              <p class="sum__line sum__line--red"><span>الخصم <i data-out="pct"></i></span><b data-out="saving">0</b></p>
+            </div>
+            <p class="sum__total"><span>الإجمالي المدفوع</span><b data-out="price2">0</b><em data-out="cur2">ج.م</em></p>
+            <p class="sum__note" data-out="amount-note">سُدِّد المبلغ بالكامل.</p>
+            <span class="stamp" aria-hidden="true">مدفوعة</span>
+          </section>
+
+          <div class="perf"></div>
 
           <section class="promo">
             <h2 class="lab lab--red">ما تقدّمه سينتريكس</h2>
@@ -166,62 +173,58 @@
             <p class="promo__line">نصنع ما يجعل عميلك يجدك، ويفهمك، ويثق بك.</p>
           </section>
 
-          <div class="dash"></div>
-
-          <section class="offer">
-            <h2 class="lab lab--red">عرضٌ مرفق بالفاتورة</h2>
-            <p>يُمنَح حامل هذه الفاتورة خصمًا يصل إلى <b>١٥٪</b> على أي خدمة، بشرط الحضور خلال أربعة أيام من تاريخ الفاتورة.</p>
-          </section>
-
-          <div class="dash"></div>
+          <div class="perf"></div>
 
           <section class="terms">
             <div class="term">
-              <h2 class="lab">الضمان</h2>
+              <h2>الضمان</h2>
               <p>سنة كاملة على أي خلل في الموقع ذاته. أعطال النطاق خارج الضمان، غير أنّ سينتريكس تتولّى إصلاحه أو استبداله دون مقابل خلال السنة نفسها، ولا يشمل الضمان ما يطرأ من تعديل أو عبث أو سوء استخدام.</p>
             </div>
             <div class="term">
-              <h2 class="lab">بعد السنة</h2>
+              <h2>بعد السنة</h2>
               <p>بعد انقضاء السنة لا تتحمّل سينتريكس مسؤولية عن الموقع إلا بموجب اشتراك شهري، ويبقى الموقع ملكًا للعميل كما هو.</p>
             </div>
             <div class="term">
-              <h2 class="lab">التعديلات والاسترجاع</h2>
+              <h2>التعديلات والاسترجاع</h2>
               <p>يُتاح ثلاث تعديلات على الموقع. ولا يجوز الاسترجاع بعد بدء التنفيذ، إذ إن المبلغ مقابل عمل أُنجز فعلًا.</p>
             </div>
             <div class="term">
-              <h2 class="lab">الفحص</h2>
+              <h2>الفحص</h2>
               <p>بحسب فحصنا: خضع العمل لخمس مراجعات فحص، ولمراجعة بمساعدة الذكاء الاصطناعي، ولم يُرصد فيه أي خطأ.</p>
             </div>
             <div class="term">
-              <h2 class="lab">سوء الاستخدام</h2>
+              <h2>سوء الاستخدام</h2>
               <p>لا تتحمّل سينتريكس مسؤولية سوء الاستخدام أو العبث من أي جهة.</p>
             </div>
             <div class="term">
-              <h2 class="lab">حقوق الاستخدام</h2>
+              <h2>حقوق الاستخدام</h2>
               <p>يحقّ لسينتريكس استخدام العمل في الدعاية لأعمالها، بما لا يضرّ بالعميل.</p>
             </div>
           </section>
 
-          <div class="dash"></div>
+          <div class="perf"></div>
 
           <section class="charity">
             <img class="charity__logo" src="lm-logo.png" alt="مؤسسة صناع الحياة مصر">
             <p>يُخصَّص جزء من كل فاتورة لمؤسسة <b>صناع الحياة</b>، ليتّصل العون بمن يحتاجه.</p>
           </section>
 
-          <div class="dash"></div>
-
-          <footer class="rfoot">
-            <div class="rfoot__stamp" aria-hidden="true"><img src="mark-red.png" alt=""></div>
-            <div class="rfoot__qr"><img data-out="qr" alt="كود بيقرا بيانات الفاتورة"><span data-out="hash" dir="ltr">—</span></div>
-            <p class="rfoot__contact">
-              <a href="tel:+201023981766" dir="ltr">+20 102 398 1766</a>
-              <span aria-hidden="true">·</span>
-              <a href="mailto:seentrx@gmail.com" dir="ltr">seentrx@gmail.com</a>
-              <span aria-hidden="true">·</span>
-              <a href="https://seentrx.hn-mes.com" dir="ltr">seentrx.hn-mes.com</a>
-            </p>
-          </footer>
+          <section class="coupon">
+            <p class="coupon__head">كوبون مرفق</p>
+            <p class="coupon__offer">يُمنَح حامل هذه الفاتورة خصمًا يصل إلى <b>١٥٪</b> على أي خدمة، بشرط الحضور خلال أربعة أيام من تاريخ الفاتورة.</p>
+            <div class="coupon__foot">
+              <div class="coupon__qr">
+                <img data-out="qr" alt="كود بيقرا بيانات الفاتورة">
+                <span data-out="hash" dir="ltr">—</span>
+              </div>
+              <div class="coupon__contact">
+                <a href="tel:+201023981766" dir="ltr">+20 102 398 1766</a>
+                <a href="mailto:seentrx@gmail.com" dir="ltr">seentrx@gmail.com</a>
+                <a href="https://seentrx.hn-mes.com" dir="ltr">seentrx.hn-mes.com</a>
+              </div>
+              <div class="coupon__stamp" aria-hidden="true"><img src="mark-red.png" alt=""></div>
+            </div>
+          </section>
 
         </div>
       </article>
