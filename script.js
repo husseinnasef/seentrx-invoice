@@ -505,9 +505,12 @@
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch {} }
     const [fonts, pageCss] = await Promise.all([
       fontCSS(),
-      fetch('style.css').then((r) => r.text()).catch(() => ''),
+      fetch('style.css', { cache: 'reload' }).then((r) => r.text()).catch(() => ''),
     ]);
     const clone = sheet.cloneNode(true);
+    // anything hidden in the page must not be painted into the image,
+    // independent of whatever CSS the export happens to fetch
+    clone.querySelectorAll('[hidden]').forEach((el) => el.remove());
     const srcImgs = [...sheet.querySelectorAll('img')];
     const dstImgs = [...clone.querySelectorAll('img')];
     for (let i = 0; i < dstImgs.length; i++) {
