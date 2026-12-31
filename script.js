@@ -314,7 +314,12 @@
     client: $('[data-out="client"]'),
     domain: $('[data-out="domain"]'),
     price: $('[data-out="price"]'),
+    price2: $('[data-out="price2"]'),
+    priceTop: $('[data-out="priceTop"]'),
     cur: $('[data-out="cur"]'),
+    cur2: $('[data-out="cur2"]'),
+    curTop: $('[data-out="curTop"]'),
+    cur3: $('[data-out="cur3"]'),
     save: $('[data-out="save"]'),
     before: $('[data-out="before"]'),
     saving: $('[data-out="saving"]'),
@@ -345,6 +350,11 @@
     els.domain.style.color = domain ? '' : '#a9a6a0';
     els.price.textContent = fmtNum(state.price);
     els.cur.textContent = CURRENCIES[state.currency];
+    if (els.price2) els.price2.textContent = fmtNum(state.price);
+    if (els.priceTop) els.priceTop.textContent = fmtNum(state.price);
+    if (els.cur2) els.cur2.textContent = CURRENCIES[state.currency];
+    if (els.curTop) els.curTop.textContent = CURRENCIES[state.currency];
+    if (els.cur3) els.cur3.textContent = CURRENCIES[state.currency];
 
     const price = Number(state.price) || 0;
     const rawDiscount = String(state.discount || '').trim();
@@ -540,21 +550,44 @@
     rctx.fillStyle = '#ffffff';
     rctx.fillRect(0, 0, raw.width, raw.height);
     rctx.drawImage(img, 0, 0, raw.width, raw.height);
+
     // trim the empty tail the clone's shadow leaves behind
     const data = rctx.getImageData(0, 0, raw.width, raw.height).data;
-    let last = raw.height - 1;
     const rowInk = (y) => {
       for (let x = 0; x < raw.width; x += 3) {
         const i = (y * raw.width + x) * 4;
-        if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) return true;
+        if (data[i + 3] > 8 && (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250)) return true;
       }
       return false;
     };
+    let last = raw.height - 1;
     while (last > 10 && !rowInk(last)) last--;
+
     const out = document.createElement('canvas');
     out.width = raw.width;
     out.height = Math.min(raw.height, last + 24);
-    out.getContext('2d').drawImage(raw, 0, 0);
+    const octx = out.getContext('2d');
+    octx.drawImage(raw, 0, 0);
+
+    // the paper's torn edges are a CSS mask, which the SVG pass cannot carry:
+    // punch the same zigzag into the bitmap so the file matches the sheet
+    const tooth = Math.max(4, Math.round(5 * scale));
+    octx.globalCompositeOperation = 'destination-out';
+    for (let x = 0; x < out.width; x += tooth * 2) {
+      octx.beginPath();
+      octx.moveTo(x, 0);
+      octx.lineTo(x + tooth * 2, 0);
+      octx.lineTo(x + tooth, tooth);
+      octx.closePath();
+      octx.fill();
+      octx.beginPath();
+      octx.moveTo(x, out.height);
+      octx.lineTo(x + tooth * 2, out.height);
+      octx.lineTo(x + tooth, out.height - tooth);
+      octx.closePath();
+      octx.fill();
+    }
+    octx.globalCompositeOperation = 'source-over';
     return out;
   };
 
