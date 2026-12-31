@@ -254,7 +254,7 @@ button { cursor: pointer; }
 .rhead__tag {
   margin-top: 7px;
   font-size: 0.6875rem;
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
   color: var(--muted);
 }
 
@@ -264,7 +264,7 @@ button { cursor: pointer; }
   font-family: var(--mono);
   font-size: 0.625rem;
   font-weight: 500;
-  letter-spacing: 0.42em;
+  letter-spacing: normal;
   text-align: center;
   color: var(--red);
   text-transform: uppercase;
@@ -305,7 +305,7 @@ button { cursor: pointer; }
   gap: 8px;
   font-family: var(--mono);
   font-size: 0.5625rem;
-  letter-spacing: 0.22em;
+  letter-spacing: normal;
   color: var(--muted);
   text-transform: uppercase;
 }
@@ -410,7 +410,7 @@ button { cursor: pointer; }
   color: var(--red);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: normal;
   transform: rotate(-7deg);
   opacity: .92;
 }
@@ -419,7 +419,7 @@ button { cursor: pointer; }
 .lab {
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: normal;
   color: var(--muted);
   text-align: end;
 }
@@ -443,7 +443,7 @@ button { cursor: pointer; }
 .term h2 {
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: normal;
   color: var(--ink);
 }
 .term p {
@@ -481,7 +481,7 @@ button { cursor: pointer; }
 .coupon__head {
   font-family: var(--mono);
   font-size: 0.5625rem;
-  letter-spacing: 0.22em;
+  letter-spacing: normal;
   color: var(--muted);
   text-transform: uppercase;
   text-align: center;
